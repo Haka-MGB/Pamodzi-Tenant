@@ -79,6 +79,7 @@ reset.
 
 The landlord backend requires the existing Supabase URL and server-only service
 role key. Email verification and password reset also require:
+- `PAMODZI_APP_URL` set to the canonical HTTPS landlord deployment URL.
 - `RESEND_API_KEY`
 - `PAMODZI_EMAIL_FROM` using a sender address verified with Resend.
 
