@@ -110,19 +110,25 @@ class RowCard extends StatelessWidget {
     return AppCard(
       padding: const EdgeInsets.all(14),
       onTap: onTap,
-      child: Row(children: [
-        IconChip(icon, tone: tone),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: theme.textTheme.titleMedium),
-            if (subtitle.isNotEmpty) Text(subtitle, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-            if (badge != null) Padding(padding: const EdgeInsets.only(top: 6), child: badge),
-          ]),
-        ),
-        if (end != null) ...[const SizedBox(width: 8), Text(end!, style: theme.textTheme.titleMedium)],
-        if (onTap != null && end == null) Icon(Icons.chevron_right, color: theme.colorScheme.onSurfaceVariant),
-      ]),
+      child: LayoutBuilder(builder: (context, box) {
+        // A narrow screen or large text moves the value under the title.
+        final stacked = box.maxWidth < 300 * MediaQuery.textScalerOf(context).scale(1);
+        final value = end == null ? null : Text(end!, style: theme.textTheme.titleMedium);
+        return Row(children: [
+          IconChip(icon, tone: tone),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: theme.textTheme.titleMedium),
+              if (stacked && value != null) value,
+              if (subtitle.isNotEmpty) Text(subtitle, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+              if (badge != null) Padding(padding: const EdgeInsets.only(top: 6), child: badge),
+            ]),
+          ),
+          if (!stacked && value != null) ...[const SizedBox(width: 8), value],
+          if (onTap != null && end == null) Icon(Icons.chevron_right, color: theme.colorScheme.onSurfaceVariant),
+        ]);
+      }),
     );
   }
 }
