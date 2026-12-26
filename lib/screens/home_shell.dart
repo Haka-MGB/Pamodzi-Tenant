@@ -72,7 +72,7 @@ class _HomeState extends State<HomeShell> {
           const icons = [Icons.home, Icons.receipt_long, Icons.build, Icons.notifications, Icons.person];
           final children = switch (tab) {
             0 => dashboard(context, data, widget.session.repo, widget.link.id, open, (i) => setState(() => tab = i)),
-            1 => paymentList(data, open),
+            1 => paymentList(data, widget.session.repo, widget.link.id, open),
             2 => maintenanceList(data, widget.session.repo, widget.link.id, open),
             3 => [AlertsTab(repo: widget.session.repo)],
             _ => profile(widget.account.data!, data.tenant, connections, widget.session.signOut,
