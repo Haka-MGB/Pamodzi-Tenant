@@ -39,7 +39,7 @@ void main() {
   test('uploads declare the image type and refuse other files', () async {
     String? sent;
     final api = ApiService(baseUrl: 'https://test', client: MockClient((r) async {
-      sent = r.body;
+      sent = latin1.decode(r.bodyBytes);
       return http.Response('{}', 200);
     }));
     await api.upload('/x', Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0]));
