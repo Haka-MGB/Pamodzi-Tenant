@@ -1,5 +1,9 @@
 name: Build APK
 on:
+  push:
+    branches: [main, feature/tenant-six-priorities-2026-12]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
     inputs:
       api_url:
