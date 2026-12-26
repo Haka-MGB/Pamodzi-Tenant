@@ -88,6 +88,7 @@ class _AccountSettingsState extends State<AccountSettingsScreen> {
   final currentPassword = TextEditingController();
   final newPassword = TextEditingController();
   bool busy = false;
+  bool pendingEmailVerification = false;
 
   @override
   void dispose() {
@@ -99,8 +100,30 @@ class _AccountSettingsState extends State<AccountSettingsScreen> {
     if (!form.currentState!.validate() || busy) return;
     setState(() => busy = true);
     try {
-      await widget.repo.updateProfile(name: name.text.trim(), email: email.text.trim(), phone: phone.text.trim());
-      if (mounted) { say(context, 'Profile saved. If you changed your email, verify the new address from your inbox.'); Navigator.pop(context, true); }
+      final needsVerification = await widget.repo.updateProfile(name: name.text.trim(), email: email.text.trim(), phone: phone.text.trim());
+      if (mounted && needsVerification) {
+        setState(() => pendingEmailVerification = true);
+        say(context, 'Profile saved. Verify the new email address to complete the change.');
+      } else if (mounted) {
+        say(context, 'Profile saved.');
+        Navigator.pop(context, true);
+      }
+    } catch (e) {
+      if (mounted) {
+        if (email.text.trim() != widget.profile.email) setState(() => pendingEmailVerification = true);
+        say(context, '$e');
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> resendVerification() async {
+    if (busy) return;
+    setState(() => busy = true);
+    try {
+      await widget.repo.resendEmailVerification();
+      if (mounted) say(context, 'Verification link sent to the new email address.');
     } catch (e) {
       if (mounted) say(context, '$e');
     } finally {
@@ -137,6 +160,7 @@ class _AccountSettingsState extends State<AccountSettingsScreen> {
           ])),
           const SizedBox(height: 12),
           FilledButton(onPressed: busy ? null : saveProfile, child: const Text('Save profile')),
+          if (pendingEmailVerification) TextButton(onPressed: busy ? null : resendVerification, child: const Text('Resend email verification')),
           const Divider(height: 36),
           Text('Change password', style: Theme.of(context).textTheme.titleLarge),
           TextField(controller: currentPassword, obscureText: true, decoration: const InputDecoration(labelText: 'Current password')),
