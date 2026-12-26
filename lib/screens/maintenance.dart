@@ -34,7 +34,7 @@ class _IssueCardState extends State<IssueCard> {
       await widget.repo.uploadIssuePhoto(widget.linkId, widget.issue.id, file.path);
       if (mounted) say(context, 'Repair photo uploaded.');
     } catch (e) {
-      if (mounted) say(context, '$e');
+      if (mounted) { setState(() => localPhoto = null); say(context, '$e'); }
     } finally {
       if (mounted) setState(() => busy = false);
     }
