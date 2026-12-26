@@ -26,6 +26,30 @@ class _LoginState extends State<LoginScreen> {
     if (form.currentState!.validate()) widget.session.signIn(email.text.trim(), password.text);
   }
 
+  Future<void> forgotPassword() async {
+    final controller = TextEditingController(text: email.text.trim());
+    final address = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Reset password'),
+        content: TextField(controller: controller, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Account email')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim()), child: const Text('Send link')),
+        ],
+      ),
+    );
+    final value = address?.trim() ?? '';
+    controller.dispose();
+    if (value.isEmpty || !mounted) return;
+    try {
+      await widget.session.repo.requestPasswordReset(value);
+      if (mounted) say(context, 'If an account exists, a password reset link has been sent.');
+    } catch (e) {
+      if (mounted) say(context, '$e');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = widget.session;
@@ -63,7 +87,8 @@ class _LoginState extends State<LoginScreen> {
                 validator: (v) => (v ?? '').isEmpty ? 'Enter your password' : null,
                 onFieldSubmitted: (_) => submit(),
               ),
-              const SizedBox(height: 16),
+              Align(alignment: Alignment.centerRight, child: TextButton(onPressed: s.busy ? null : forgotPassword, child: const Text('Forgot password?'))),
+              const SizedBox(height: 8),
               SubmitButton(busy: s.busy, label: 'Sign in', onPressed: submit),
               const SizedBox(height: 12),
               TextButton(
