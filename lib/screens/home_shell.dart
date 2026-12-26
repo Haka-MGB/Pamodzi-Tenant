@@ -29,7 +29,7 @@ class _HomeState extends State<HomeShell> {
 
   Future<void> open(Widget screen) async {
     final sent = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => screen));
-    if (sent == true) await vm.load();
+    if (sent == true) await refresh();
   }
 
   /// Reloads connections too, so an approval or move-out shows up.
