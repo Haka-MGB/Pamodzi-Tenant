@@ -16,17 +16,18 @@ List<Widget> paymentList(Tenancy data, TenantRepository repo, String linkId, Fut
             title: Text('${p.period} · ${kwacha(p.amount)}'),
             subtitle: Text('${p.method} · ${p.statusLabel}'),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => open(PaymentDetail(tenant: data.tenant, payment: p, repo: repo, linkId: linkId)),
+            onTap: () => open(PaymentDetail(tenant: data.tenant, payment: p, repo: repo, linkId: linkId, readOnly: data.readOnly)),
           ),
         ),
     ];
 
 class PaymentDetail extends StatefulWidget {
-  const PaymentDetail({super.key, required this.tenant, required this.payment, required this.repo, required this.linkId});
+  const PaymentDetail({super.key, required this.tenant, required this.payment, required this.repo, required this.linkId, required this.readOnly});
   final Tenant tenant;
   final Payment payment;
   final TenantRepository repo;
   final String linkId;
+  final bool readOnly;
   @override
   State<PaymentDetail> createState() => _PaymentDetailState();
 }
@@ -99,7 +100,7 @@ class _PaymentDetailState extends State<PaymentDetail> {
         InfoRow('Reference', payment.reference),
         if (payment.rejectionReason.isNotEmpty) InfoRow('Reason for rejection', payment.rejectionReason),
         if (payment.proofUrl.isNotEmpty) const ListTile(leading: Icon(Icons.attach_file), title: Text('Payment proof attached')),
-        if (payment.status == 'pending' && payment.proofUrl.isEmpty) ...[
+        if (!widget.readOnly && payment.status == 'pending' && payment.proofUrl.isEmpty) ...[
           const Divider(),
           const Text('Attach a screenshot or photo of your payment confirmation.'),
           OutlinedButton.icon(onPressed: busy ? null : chooseProof, icon: const Icon(Icons.image), label: Text(proof?.name ?? 'Choose payment proof')),
