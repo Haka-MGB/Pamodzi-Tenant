@@ -48,6 +48,7 @@ class _AlertsState extends State<AlertsTab> {
           ]);
         },
       );
+}
 
 List<Widget> profile(Profile account, Tenant t, VoidCallback onConnections, VoidCallback onSignOut, VoidCallback onSettings) => [
       const ListTile(title: Text('My account')),
