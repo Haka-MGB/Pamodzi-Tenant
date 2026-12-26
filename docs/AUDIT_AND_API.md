@@ -20,7 +20,7 @@ directly to Supabase and must never contain a service-role key.
 - Registration and sign-in.
 - Email verification using a one-time link.
 - Forgot-password email and password reset.
-- Signed-in profile and password changes.
+- Signed-in profile and password changes, including resending verification for a pending email change.
 - Secure token storage and sign-out.
 
 ### Connections
@@ -70,6 +70,7 @@ reset.
 | GET /notifications | Tenant notification inbox |
 | PATCH /notifications/:id | Mark a notification read |
 | PATCH /profile | Update name, phone or pending email change |
+| POST /verification/resend | Resend a pending email-change verification link |
 | PATCH /password | Change password |
 | POST /password/forgot | Request password reset |
 | GET /verify-email | Verify email link |
