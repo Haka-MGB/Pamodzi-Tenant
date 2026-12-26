@@ -23,6 +23,9 @@ With Flutter installed, in the repo root:
 
 For a release APK, add the INTERNET permission to AndroidManifest.xml.
 
+The server address is set in `app.env`. With Flutter installed you can use
+`flutter run --dart-define-from-file=app.env`.
+
 ## 3. Test checklist
 - Create a tenant account; enter the landlord's code; status is "Waiting".
 - Approve on the landlord site, choosing a unit; refresh the app.

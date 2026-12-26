@@ -3,8 +3,8 @@ on:
   workflow_dispatch:
     inputs:
       api_url:
-        description: "Backend URL, e.g. https://your-app.vercel.app (no trailing slash)"
-        required: true
+        description: "Leave empty to use app.env, or enter another backend URL"
+        required: false
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -20,6 +20,11 @@ jobs:
       - run: flutter test
       - env:
           API_URL: ${{ inputs.api_url }}
-        run: flutter build apk --debug --dart-define=API_URL="$API_URL"
+        run: |
+          if [ -n "$API_URL" ]; then
+            flutter build apk --debug --dart-define=API_URL="$API_URL"
+          else
+            flutter build apk --debug --dart-define-from-file=app.env
+          fi
       - uses: actions/upload-artifact@v4
         with: { name: pamodzi-apk, path: build/app/outputs/flutter-apk/app-debug.apk }
