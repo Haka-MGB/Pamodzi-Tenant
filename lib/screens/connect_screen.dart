@@ -56,8 +56,12 @@ class _ConnectState extends State<ConnectScreen> {
           builder: (context, _) => RefreshIndicator(
             onRefresh: widget.account.load,
             child: ListView(physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.all(16), children: [
-              const Text('Enter or scan the code your landlord sent you.'),
+              const Center(child: IconChip(Icons.link)),
               const SizedBox(height: 12),
+              Text('Connect to your landlord', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall),
+              const SizedBox(height: 4),
+              const Text('Enter or scan the code your landlord sent you.', textAlign: TextAlign.center),
+              const SizedBox(height: 20),
               Form(
                 key: form,
                 child: TextFormField(
@@ -74,13 +78,15 @@ class _ConnectState extends State<ConnectScreen> {
               const SizedBox(height: 12),
               SubmitButton(busy: busy, label: 'Ask to connect', onPressed: submit),
               const SizedBox(height: 24),
-              if (widget.account.error != null) Text(widget.account.error!),
+              if (widget.account.error != null) Notice(widget.account.error!, tone: Tone.danger),
+              if (widget.account.data?.links.isNotEmpty ?? false) const SectionTitle('Your requests'),
               for (final l in widget.account.data?.links ?? const [])
-                Card(
-                  child: ListTile(
-                    title: Text(l.landlord),
-                    subtitle: Text(l.unit.isEmpty ? l.statusLabel : '${l.title}\n${l.statusLabel}'),
-                  ),
+                RowCard(
+                  icon: l.status == 'approved' ? Icons.check_circle : l.status == 'pending' ? Icons.hourglass_top : Icons.home_work_outlined,
+                  tone: l.status == 'approved' ? Tone.success : l.status == 'pending' ? Tone.warning : l.status == 'rejected' ? Tone.danger : Tone.neutral,
+                  title: l.landlord,
+                  subtitle: l.unit.isEmpty ? '' : l.title,
+                  badge: StatusBadge(l.statusLabel, l.status == 'approved' ? Tone.success : l.status == 'pending' ? Tone.warning : l.status == 'rejected' ? Tone.danger : Tone.neutral),
                 ),
             ]),
           ),

@@ -59,17 +59,27 @@ class _LoginState extends State<LoginScreen> {
           child: Form(
             key: form,
             child: ListView(shrinkWrap: true, padding: const EdgeInsets.all(24), children: [
-              Icon(Icons.apartment, size: 64, color: Theme.of(context).colorScheme.primary),
+              Center(
+                child: Container(
+                  width: 68,
+                  height: 68,
+                  decoration: BoxDecoration(color: Theme.of(context).colorScheme.primary, borderRadius: BorderRadius.circular(20)),
+                  child: Icon(Icons.apartment, size: 36, color: Theme.of(context).colorScheme.onPrimary),
+                ),
+              ),
+              const SizedBox(height: 14),
               Text('PAMODZI', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineMedium),
               const Text('Tenant Portal', textAlign: TextAlign.center),
               const SizedBox(height: 32),
-              if (s.message != null)
-                Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(s.message!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
+              Text('Welcome back', style: Theme.of(context).textTheme.titleLarge),
+              const Text('Access your rent, receipts and repair requests.'),
+              const SizedBox(height: 20),
+              if (s.message != null) Notice(s.message!, tone: s.checkEmail ? Tone.info : Tone.danger),
               TextFormField(
                 controller: email,
                 keyboardType: TextInputType.emailAddress,
                 autofillHints: const [AutofillHints.email],
-                decoration: const InputDecoration(labelText: 'Email'),
+                decoration: const InputDecoration(labelText: 'Email', prefixIcon: Icon(Icons.mail_outline)),
                 validator: (v) => (v ?? '').contains('@') ? null : 'Enter your email',
               ),
               const SizedBox(height: 12),
@@ -78,6 +88,7 @@ class _LoginState extends State<LoginScreen> {
                 obscureText: hidden,
                 decoration: InputDecoration(
                   labelText: 'Password',
+                  prefixIcon: const Icon(Icons.lock_outline),
                   suffixIcon: IconButton(
                     tooltip: hidden ? 'Show password' : 'Hide password',
                     icon: Icon(hidden ? Icons.visibility : Icons.visibility_off),

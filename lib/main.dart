@@ -4,6 +4,7 @@ import 'screens/account_gate.dart';
 import 'screens/login_screen.dart';
 import 'services/api_service.dart';
 import 'services/token_store.dart';
+import 'theme/app_theme.dart';
 import 'viewmodels/session_viewmodel.dart';
 
 void main() => runApp(PamodziApp(repo: TenantRepository(ApiService(), SecureTokenStore())));
@@ -29,18 +30,13 @@ class _PamodziAppState extends State<PamodziApp> {
     session.restore();
   }
 
-  ThemeData theme(Brightness b) => ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2D6A4F), brightness: b),
-        inputDecorationTheme: const InputDecorationTheme(border: OutlineInputBorder()),
-      );
-
   @override
   Widget build(BuildContext context) => MaterialApp(
         title: 'Pamodzi',
         debugShowCheckedModeBanner: false,
         navigatorKey: navigator,
-        theme: theme(Brightness.light),
-        darkTheme: theme(Brightness.dark),
+        theme: pamodziTheme(Brightness.light),
+        darkTheme: pamodziTheme(Brightness.dark),
         home: ListenableBuilder(
           listenable: session,
           builder: (context, _) => switch (session.signedIn) {

@@ -7,19 +7,120 @@ import '../repositories/tenant_repository.dart';
 import '../viewmodels/validators.dart';
 import '../widgets/common.dart';
 
-List<Widget> paymentList(Tenancy data, TenantRepository repo, String linkId, Future<void> Function(Widget) open) => [
-      if (data.payments.isEmpty) const EmptyState(Icons.receipt_long, 'No payments yet.'),
-      for (final p in data.payments)
-        Card(
-          child: ListTile(
-            leading: Icon(p.confirmed ? Icons.check_circle : p.status == 'rejected' ? Icons.cancel : Icons.hourglass_top),
-            title: Text('${p.period} · ${kwacha(p.amount)}'),
-            subtitle: Text('${p.method} · ${p.statusLabel}'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => open(PaymentDetail(tenant: data.tenant, payment: p, repo: repo, linkId: linkId, readOnly: data.readOnly)),
+Tone paymentTone(Payment p) => p.confirmed ? Tone.success : p.status == 'rejected' ? Tone.danger : Tone.warning;
+IconData paymentIcon(Payment p) => p.confirmed ? Icons.check_circle : p.status == 'rejected' ? Icons.cancel : Icons.hourglass_top;
+
+class PaymentRow extends StatelessWidget {
+  const PaymentRow({super.key, required this.payment, required this.onTap});
+  final Payment payment;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => RowCard(
+        icon: paymentIcon(payment),
+        tone: paymentTone(payment),
+        title: payment.period,
+        subtitle: [payment.method, payment.date].where((v) => v.isNotEmpty).join(' · '),
+        badge: StatusBadge(payment.statusLabel, paymentTone(payment)),
+        end: kwacha(payment.amount),
+        onTap: onTap,
+      );
+}
+
+class PaymentsTab extends StatefulWidget {
+  const PaymentsTab({super.key, required this.data, required this.repo, required this.linkId, required this.open});
+  final Tenancy data;
+  final TenantRepository repo;
+  final String linkId;
+  final Future<void> Function(Widget) open;
+  @override
+  State<PaymentsTab> createState() => _PaymentsState();
+}
+
+class _PaymentsState extends State<PaymentsTab> {
+  static const statuses = {'All': '', 'Confirmed': 'paid', 'Pending': 'pending', 'Rejected': 'rejected'};
+  String filter = 'All';
+
+  @override
+  Widget build(BuildContext context) {
+    final data = widget.data;
+    final shown = data.payments.where((p) => filter == 'All' || p.status == statuses[filter]).toList();
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (data.payments.isEmpty)
+        const EmptyState(Icons.receipt_long, 'No payments yet.')
+      else ...[
+        FilterRow(options: statuses.keys.toList(), selected: filter, onSelected: (v) => setState(() => filter = v)),
+        if (shown.isEmpty) EmptyState(Icons.filter_list_off, 'No ${filter.toLowerCase()} payments.'),
+        for (final p in shown)
+          PaymentRow(
+            payment: p,
+            onTap: () => widget.open(PaymentDetail(tenant: data.tenant, payment: p, repo: widget.repo, linkId: widget.linkId, readOnly: data.readOnly)),
+          ),
+      ],
+    ]);
+  }
+}
+
+/// Confirmed payments only, each of which has a receipt.
+class ReceiptsScreen extends StatelessWidget {
+  const ReceiptsScreen({super.key, required this.data, required this.repo, required this.linkId});
+  final Tenancy data;
+  final TenantRepository repo;
+  final String linkId;
+  @override
+  Widget build(BuildContext context) {
+    final paid = data.payments.where((p) => p.confirmed).toList();
+    return Scaffold(
+      appBar: AppBar(title: const Text('Receipts')),
+      body: ListView(padding: const EdgeInsets.all(16), children: [
+        if (paid.isEmpty) const EmptyState(Icons.receipt_long, 'A receipt appears here once your landlord confirms a payment.'),
+        for (final p in paid)
+          PaymentRow(
+            payment: p,
+            onTap: () => Navigator.push(context, MaterialPageRoute<void>(
+                builder: (_) => PaymentDetail(tenant: data.tenant, payment: p, repo: repo, linkId: linkId, readOnly: data.readOnly))),
+          ),
+      ]),
+    );
+  }
+}
+
+/// Shown after the server accepts a payment record. It is not yet confirmed.
+class PaymentSubmitted extends StatelessWidget {
+  const PaymentSubmitted({super.key, required this.amount, required this.period, required this.method, required this.transactionId});
+  final double amount;
+  final String period, method, transactionId;
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Column(children: [
+                const IconChip(Icons.check, tone: Tone.success),
+                const SizedBox(height: 16),
+                Text('Payment submitted', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall),
+                const SizedBox(height: 8),
+                const Text('Waiting for your landlord to confirm it.', textAlign: TextAlign.center),
+                const SizedBox(height: 20),
+                DetailCard([
+                  ('Amount', kwacha(amount)),
+                  ('Rent month', period),
+                  ('Method', method),
+                  if (transactionId.isNotEmpty) ('Transaction ID', transactionId),
+                ]),
+                const Text('You can attach proof from the payment details.', textAlign: TextAlign.center),
+                const SizedBox(height: 20),
+                FilledButton(
+                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Done'),
+                ),
+              ]),
+            ),
           ),
         ),
-    ];
+      );
+}
 
 class PaymentDetail extends StatefulWidget {
   const PaymentDetail({super.key, required this.tenant, required this.payment, required this.repo, required this.linkId, required this.readOnly});
@@ -90,24 +191,38 @@ class _PaymentDetailState extends State<PaymentDetail> {
     return Scaffold(
       appBar: AppBar(title: Text(payment.confirmed ? 'Receipt' : 'Payment details')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        Text(kwacha(payment.amount), textAlign: TextAlign.center, style: Theme.of(context).textTheme.displaySmall),
-        Text(payment.statusLabel, textAlign: TextAlign.center),
-        InfoRow('Tenant', widget.tenant.name),
-        InfoRow('Unit', '${widget.tenant.unit} · ${widget.tenant.property}'),
-        InfoRow('Rent month', payment.period),
-        InfoRow('Method', payment.method),
-        InfoRow('Date', payment.date),
-        InfoRow('Reference', payment.reference),
-        if (payment.rejectionReason.isNotEmpty) InfoRow('Reason for rejection', payment.rejectionReason),
-        if (payment.proofUrl.isNotEmpty) const ListTile(leading: Icon(Icons.attach_file), title: Text('Payment proof attached')),
+        AppCard(
+          padding: const EdgeInsets.all(20),
+          child: Column(children: [
+            IconChip(paymentIcon(payment), tone: paymentTone(payment)),
+            const SizedBox(height: 12),
+            Text(kwacha(payment.amount), textAlign: TextAlign.center, style: Theme.of(context).textTheme.displaySmall),
+            const SizedBox(height: 8),
+            StatusBadge(payment.statusLabel, paymentTone(payment)),
+          ]),
+        ),
+        if (payment.rejectionReason.isNotEmpty) Notice('Rejected: ${payment.rejectionReason}', tone: Tone.danger),
+        DetailCard([
+          ('Tenant', widget.tenant.name),
+          ('Unit', '${widget.tenant.unit} · ${widget.tenant.property}'),
+          ('Rent month', payment.period),
+          ('Method', payment.method),
+          ('Date', payment.date),
+          ('Reference', payment.reference),
+        ]),
+        if (payment.proofUrl.isNotEmpty) const RowCard(icon: Icons.attach_file, title: 'Payment proof attached'),
         if (!widget.readOnly && payment.status == 'pending' && payment.proofUrl.isEmpty) ...[
-          const Divider(),
+          const SectionTitle('Payment proof'),
           const Text('Attach a screenshot or photo of your payment confirmation.'),
+          const SizedBox(height: 10),
           OutlinedButton.icon(onPressed: busy ? null : chooseProof, icon: const Icon(Icons.image), label: Text(proof?.name ?? 'Choose payment proof')),
-          if (proof != null) FilledButton(onPressed: busy ? null : uploadProof, child: Text(busy ? 'Uploading…' : 'Upload proof')),
+          if (proof != null) ...[
+            const SizedBox(height: 10),
+            FilledButton(onPressed: busy ? null : uploadProof, child: Text(busy ? 'Uploading…' : 'Upload proof')),
+          ],
         ],
         if (payment.confirmed) ...[
-          const Divider(),
+          const SizedBox(height: 8),
           FilledButton.icon(onPressed: createReceipt, icon: const Icon(Icons.picture_as_pdf), label: const Text('View / save PDF receipt')),
         ],
       ]),
@@ -156,9 +271,18 @@ class _PayState extends State<PayScreen> with Submits {
       ),
     );
     if (ok != true) return;
-    await send(() async {
-      await widget.repo.submitPayment(widget.linkId, amount: value, method: method, period: period, transactionId: txn.text.trim());
-    }, 'Submitted. Awaiting landlord confirmation. You can attach proof from the payment details.');
+    final transactionId = txn.text.trim();
+    await send(
+      () async {
+        await widget.repo.submitPayment(widget.linkId, amount: value, method: method, period: period, transactionId: transactionId);
+      },
+      'Submitted.',
+      onSuccess: () => Navigator.pushReplacement(
+        context,
+        MaterialPageRoute<bool>(builder: (_) => PaymentSubmitted(amount: value, period: period, method: method, transactionId: transactionId)),
+        result: true,
+      ),
+    );
   }
 
   @override
@@ -170,8 +294,8 @@ class _PayState extends State<PayScreen> with Submits {
       body: Form(
         key: form,
         child: ListView(padding: const EdgeInsets.all(16), children: [
-          const Text('Pay your landlord first, then record it here. This app does not move money.'),
-          const SizedBox(height: 16),
+          const Notice('Pay your landlord first, then record it here. This app does not move money.'),
+          const SizedBox(height: 4),
           DropdownButtonFormField<String>(
             value: period,
             decoration: const InputDecoration(labelText: 'Rent month'),

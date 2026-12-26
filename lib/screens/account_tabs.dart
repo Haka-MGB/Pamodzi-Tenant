@@ -1,76 +1,90 @@
 import 'package:flutter/material.dart';
 import '../models/models.dart';
 import '../repositories/tenant_repository.dart';
+import '../viewmodels/loaders.dart';
 import '../widgets/common.dart';
+import 'lease_screen.dart';
 
-class AlertsTab extends StatefulWidget {
-  const AlertsTab({super.key, required this.repo});
+class AlertsTab extends StatelessWidget {
+  const AlertsTab({super.key, required this.repo, required this.alerts});
   final TenantRepository repo;
-  @override
-  State<AlertsTab> createState() => _AlertsState();
-}
+  final Loader<List<TenantNotification>> alerts;
 
-class _AlertsState extends State<AlertsTab> {
-  late Future<List<TenantNotification>> future = widget.repo.loadNotifications();
-
-  Future<void> refresh() async => setState(() => future = widget.repo.loadNotifications());
-
-  Future<void> markRead(TenantNotification item) async {
+  Future<void> markRead(BuildContext context, TenantNotification item) async {
     if (item.isRead) return;
     try {
-      await widget.repo.markNotificationRead(item.id);
-      await refresh();
+      await repo.markNotificationRead(item.id);
+      await alerts.load();
     } catch (e) {
-      if (mounted) say(context, '$e');
+      if (context.mounted) say(context, '$e');
     }
   }
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<List<TenantNotification>>(
-        future: future,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
-          if (snapshot.hasError) return Column(children: [Text('${snapshot.error}'), TextButton(onPressed: refresh, child: const Text('Retry'))]);
-          final items = snapshot.data ?? const [];
-          if (items.isEmpty) return const EmptyState(Icons.notifications_off, 'You have no notifications yet.');
-          return Column(children: [
-            Align(alignment: Alignment.centerRight, child: TextButton.icon(onPressed: refresh, icon: const Icon(Icons.refresh), label: const Text('Refresh'))),
-            for (final item in items)
-              Card(
-                child: ListTile(
-                  leading: Icon(item.isRead ? Icons.notifications_none : Icons.notifications_active),
-                  title: Text(item.title, style: TextStyle(fontWeight: item.isRead ? FontWeight.normal : FontWeight.bold)),
-                  subtitle: Text('${item.message}\n${item.createdAt}'),
-                  isThreeLine: true,
-                  onTap: () => markRead(item),
-                ),
-              ),
-          ]);
-        },
-      );
+  Widget build(BuildContext context) {
+    final items = alerts.data;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (alerts.error != null) ...[
+        Notice(alerts.error!, tone: Tone.danger),
+        TextButton(onPressed: alerts.load, child: const Text('Retry')),
+      ],
+      if (items == null && alerts.error == null)
+        const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator(semanticsLabel: 'Loading'))),
+      if (items != null && items.isEmpty) const EmptyState(Icons.notifications_off, 'You have no notifications yet.'),
+      for (final item in items ?? const <TenantNotification>[])
+        RowCard(
+          icon: item.isRead ? Icons.notifications_none : Icons.notifications_active,
+          tone: item.isRead ? Tone.neutral : Tone.success,
+          title: item.title,
+          subtitle: '${item.message}\n${item.createdAt.split('T').first}',
+          badge: item.isRead ? null : const StatusBadge('New · tap to mark read', Tone.success),
+          onTap: () => markRead(context, item),
+        ),
+    ]);
+  }
 }
 
-List<Widget> profile(Profile account, Tenant t, VoidCallback onConnections, VoidCallback onSignOut, VoidCallback onSettings) => [
-      const ListTile(title: Text('My account')),
-      InfoRow('Name', account.name),
-      InfoRow('Email', account.email),
-      InfoRow('Phone', account.phone),
-      const Divider(),
-      const ListTile(title: Text('This tenancy')),
-      InfoRow('Name on record', t.name),
-      InfoRow('Property', t.property),
-      InfoRow('Unit', t.unit),
-      InfoRow('Monthly rent', kwacha(t.rent)),
-      InfoRow('Lease start', t.leaseStart),
-      InfoRow('Lease end', t.leaseEnd),
-      const Text('To change tenancy details, contact your landlord.'),
-      const SizedBox(height: 16),
-      FilledButton.tonalIcon(onPressed: onSettings, icon: const Icon(Icons.manage_accounts), label: const Text('Edit account and password')),
+class ProfileTab extends StatelessWidget {
+  const ProfileTab({super.key, required this.account, required this.tenancy, required this.onConnections, required this.onSignOut, required this.onSettings});
+  final Profile account;
+  final Tenancy tenancy;
+  final VoidCallback onConnections, onSignOut, onSettings;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final initials = account.name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).take(2).map((w) => w[0].toUpperCase()).join();
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Center(
+        child: CircleAvatar(
+          radius: 38,
+          backgroundColor: theme.colorScheme.primary,
+          child: Text(initials, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: theme.colorScheme.onPrimary)),
+        ),
+      ),
+      const SizedBox(height: 10),
+      Text(account.name, textAlign: TextAlign.center, style: theme.textTheme.titleLarge),
+      Text('${tenancy.tenant.unit} · ${tenancy.tenant.property}', textAlign: TextAlign.center),
+      const SectionTitle('Account'),
+      DetailCard([('Email', account.email), ('Phone', account.phone)]),
+      RowCard(icon: Icons.manage_accounts_outlined, title: 'Edit account and password', onTap: onSettings),
+      const SectionTitle('Tenancy'),
+      RowCard(
+        icon: Icons.description_outlined,
+        title: 'My lease and documents',
+        onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => LeaseScreen(data: tenancy))),
+      ),
+      RowCard(icon: Icons.link, title: 'My landlords / add a code', onTap: onConnections),
       const SizedBox(height: 8),
-      OutlinedButton(onPressed: onConnections, child: const Text('My landlords / add a code')),
-      const SizedBox(height: 8),
-      OutlinedButton(onPressed: onSignOut, child: const Text('Sign out')),
-    ];
+      OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(foregroundColor: theme.colorScheme.error),
+        onPressed: onSignOut,
+        icon: const Icon(Icons.logout),
+        label: const Text('Sign out'),
+      ),
+    ]);
+  }
+}
 
 class AccountSettingsScreen extends StatefulWidget {
   const AccountSettingsScreen({super.key, required this.repo, required this.profile});
@@ -152,18 +166,21 @@ class _AccountSettingsState extends State<AccountSettingsScreen> {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('Account settings')),
         body: ListView(padding: const EdgeInsets.all(16), children: [
-          Text('Profile', style: Theme.of(context).textTheme.titleLarge),
+          const SectionTitle('Profile'),
           Form(key: form, child: Column(children: [
             TextFormField(controller: name, decoration: const InputDecoration(labelText: 'Full name'), validator: (v) => (v ?? '').trim().length < 2 ? 'Enter your name' : null),
+            const SizedBox(height: 12),
             TextFormField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Email'), validator: (v) => (v ?? '').contains('@') ? null : 'Enter a valid email'),
+            const SizedBox(height: 12),
             TextFormField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone')),
           ])),
           const SizedBox(height: 12),
           FilledButton(onPressed: busy ? null : saveProfile, child: const Text('Save profile')),
           if (pendingEmailVerification) TextButton(onPressed: busy ? null : resendVerification, child: const Text('Resend email verification')),
-          const Divider(height: 36),
-          Text('Change password', style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: 16),
+          const SectionTitle('Change password'),
           TextField(controller: currentPassword, obscureText: true, decoration: const InputDecoration(labelText: 'Current password')),
+          const SizedBox(height: 12),
           TextField(controller: newPassword, obscureText: true, decoration: const InputDecoration(labelText: 'New password (8 or more characters)')),
           const SizedBox(height: 12),
           FilledButton(onPressed: busy ? null : savePassword, child: const Text('Change password')),

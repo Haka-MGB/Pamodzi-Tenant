@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../viewmodels/loaders.dart';
 import '../viewmodels/session_viewmodel.dart';
+import '../widgets/common.dart';
 import 'connect_screen.dart';
 import 'home_shell.dart';
 
@@ -32,15 +33,9 @@ class _GateState extends State<AccountGate> {
           }
           if (account.data != null) return ConnectScreen(session: widget.session, account: account);
           return Scaffold(
-            body: Center(
-              child: account.error == null
-                  ? const CircularProgressIndicator(semanticsLabel: 'Loading')
-                  : Column(mainAxisSize: MainAxisSize.min, children: [
-                      Padding(padding: const EdgeInsets.all(24), child: Text(account.error!, textAlign: TextAlign.center)),
-                      FilledButton(onPressed: account.load, child: const Text('Retry')),
-                      TextButton(onPressed: widget.session.signOut, child: const Text('Sign out')),
-                    ]),
-            ),
+            body: account.error == null
+                ? const Center(child: CircularProgressIndicator(semanticsLabel: 'Loading'))
+                : ErrorState(account.error!, onRetry: account.load, others: [('Sign out', widget.session.signOut)]),
           );
         },
       );

@@ -47,7 +47,8 @@ class _RegisterState extends State<RegisterScreen> {
             key: form,
             child: ListView(padding: const EdgeInsets.all(16), children: [
               if (widget.session.message != null)
-                Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(widget.session.message!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
+                Notice(widget.session.message!, tone: widget.session.checkEmail ? Tone.info : Tone.danger),
+              const Padding(padding: EdgeInsets.only(bottom: 16), child: Text('Create your account, then connect to your landlord with their code.')),
               field(name, 'Full name', (v) => v.trim().length < 2 ? 'Enter your name' : null),
               field(email, 'Email', (v) => v.contains('@') ? null : 'Enter your email', type: TextInputType.emailAddress),
               field(phone, 'Phone (optional)', (v) => v.trim().isEmpty || RegExp(r'^\+?[\d\s()-]{7,20}$').hasMatch(v.trim()) ? null : 'Check the number', type: TextInputType.phone),

@@ -27,7 +27,7 @@ class _ScanState extends State<ScanScreen> {
               },
             ),
           ),
-          const Padding(padding: EdgeInsets.all(16), child: Text('If the camera does not open, go back and type the code.')),
+          const SafeArea(top: false, child: Padding(padding: EdgeInsets.all(16), child: Text('Point the camera at the landlord QR code. If the camera does not open, go back and type the code.', textAlign: TextAlign.center))),
         ]),
       );
 }

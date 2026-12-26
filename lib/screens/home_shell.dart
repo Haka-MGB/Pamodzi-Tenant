@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../viewmodels/session_viewmodel.dart';
 import '../models/models.dart';
 import '../viewmodels/loaders.dart';
+import '../widgets/common.dart';
 import 'account_tabs.dart';
 import 'connect_screen.dart';
 import 'dashboard_tab.dart';
@@ -19,11 +20,13 @@ class HomeShell extends StatefulWidget {
 
 class _HomeState extends State<HomeShell> {
   late final vm = Loader<Tenancy>(() => widget.session.repo.loadTenancy(widget.link.id))..load();
+  late final alerts = Loader<List<TenantNotification>>(widget.session.repo.loadNotifications)..load();
   int tab = 0;
 
   @override
   void dispose() {
     vm.dispose();
+    alerts.dispose();
     super.dispose();
   }
 
@@ -33,7 +36,7 @@ class _HomeState extends State<HomeShell> {
   }
 
   /// Reloads connections too, so an approval or move-out shows up.
-  Future<void> refresh() => Future.wait([widget.account.load(), vm.load()]);
+  Future<void> refresh() => Future.wait([widget.account.load(), vm.load(), alerts.load()]);
 
   void connections() => Navigator.push(
       context, MaterialPageRoute(builder: (_) => ConnectScreen(session: widget.session, account: widget.account)));
@@ -49,34 +52,38 @@ class _HomeState extends State<HomeShell> {
         ],
       );
 
+  void goTo(int i) => setState(() => tab = i);
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-        listenable: vm,
+        listenable: Listenable.merge([vm, alerts]),
         builder: (context, _) {
           final data = vm.data;
           if (data == null) {
             return Scaffold(
-              body: Center(
-                child: vm.error == null
-                    ? const CircularProgressIndicator(semanticsLabel: 'Loading')
-                    : Column(mainAxisSize: MainAxisSize.min, children: [
-                        Padding(padding: const EdgeInsets.all(24), child: Text(vm.error!, textAlign: TextAlign.center)),
-                        FilledButton(onPressed: refresh, child: const Text('Retry')),
-                        TextButton(onPressed: connections, child: const Text('My landlords')),
-                        TextButton(onPressed: widget.session.signOut, child: const Text('Sign out')),
-                      ]),
-              ),
+              body: vm.error == null
+                  ? const Center(child: CircularProgressIndicator(semanticsLabel: 'Loading'))
+                  : ErrorState(vm.error!, onRetry: refresh, others: [('My landlords', connections), ('Sign out', widget.session.signOut)]),
             );
           }
           const titles = ['Home', 'Payments', 'Repairs', 'Alerts', 'Profile'];
-          const icons = [Icons.home, Icons.receipt_long, Icons.build, Icons.notifications, Icons.person];
-          final children = switch (tab) {
-            0 => dashboard(context, data, widget.session.repo, widget.link.id, open, (i) => setState(() => tab = i)),
-            1 => paymentList(data, widget.session.repo, widget.link.id, open),
-            2 => maintenanceList(data, widget.session.repo, widget.link.id, open),
-            3 => [AlertsTab(repo: widget.session.repo)],
-            _ => profile(widget.account.data!, data.tenant, connections, widget.session.signOut,
-                () => open(AccountSettingsScreen(repo: widget.session.repo, profile: widget.account.data!))),
+          const icons = [Icons.home_outlined, Icons.receipt_long_outlined, Icons.build_outlined, Icons.notifications_none, Icons.person_outline];
+          const selected = [Icons.home, Icons.receipt_long, Icons.build, Icons.notifications, Icons.person];
+          final unread = alerts.data?.where((n) => !n.isRead).length ?? 0;
+          Widget icon(int i, IconData d) => i == 3 && unread > 0 ? Badge.count(count: unread, child: Icon(d)) : Icon(d);
+          final repo = widget.session.repo;
+          final child = switch (tab) {
+            0 => Dashboard(data: data, repo: repo, linkId: widget.link.id, open: open, goTo: goTo),
+            1 => PaymentsTab(data: data, repo: repo, linkId: widget.link.id, open: open),
+            2 => RepairsTab(data: data, repo: repo, linkId: widget.link.id, open: open),
+            3 => AlertsTab(repo: repo, alerts: alerts),
+            _ => ProfileTab(
+                account: widget.account.data!,
+                tenancy: data,
+                onConnections: connections,
+                onSignOut: widget.session.signOut,
+                onSettings: () => open(AccountSettingsScreen(repo: repo, profile: widget.account.data!)),
+              ),
           };
           return Scaffold(
             appBar: AppBar(
@@ -95,14 +102,22 @@ class _HomeState extends State<HomeShell> {
               Expanded(
                 child: RefreshIndicator(
                   onRefresh: refresh,
-                  child: ListView(physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.all(16), children: children),
+                  child: ListView(
+                    key: ValueKey(tab),
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.all(16),
+                    children: [Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 560), child: child))],
+                  ),
                 ),
               ),
             ]),
             bottomNavigationBar: NavigationBar(
               selectedIndex: tab,
-              onDestinationSelected: (i) => setState(() => tab = i),
-              destinations: [for (var i = 0; i < titles.length; i++) NavigationDestination(icon: Icon(icons[i]), label: titles[i])],
+              onDestinationSelected: goTo,
+              destinations: [
+                for (var i = 0; i < titles.length; i++)
+                  NavigationDestination(icon: icon(i, icons[i]), selectedIcon: icon(i, selected[i]), label: titles[i]),
+              ],
             ),
           );
         },
