@@ -74,8 +74,9 @@ class _HomeState extends State<HomeShell> {
             0 => dashboard(context, data, widget.session.repo, widget.link.id, open, (i) => setState(() => tab = i)),
             1 => paymentList(data, open),
             2 => maintenanceList(data, widget.session.repo, widget.link.id, open),
-            3 => alerts(),
-            _ => profile(widget.account.data!, data.tenant, connections, widget.session.signOut),
+            3 => [AlertsTab(repo: widget.session.repo)],
+            _ => profile(widget.account.data!, data.tenant, connections, widget.session.signOut,
+                () => open(AccountSettingsScreen(repo: widget.session.repo, profile: widget.account.data!))),
           };
           return Scaffold(
             appBar: AppBar(
