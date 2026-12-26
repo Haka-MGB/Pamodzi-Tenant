@@ -9,6 +9,7 @@ class SessionViewModel extends ChangeNotifier {
   bool? signedIn;
   bool busy = false;
   String? message;
+  bool checkEmail = false;
 
   Future<void> restore() async {
     try {
@@ -24,14 +25,19 @@ class SessionViewModel extends ChangeNotifier {
   Future<void> register({required String name, required String email, required String phone, required String password}) =>
       _run(() => repo.register(name: name, email: email, phone: phone, password: password));
 
-  Future<void> _run(Future<void> Function() request) async {
+  Future<void> _run(Future<bool> Function() request) async {
     if (busy) return;
     busy = true;
     message = null;
+    checkEmail = false;
     notifyListeners();
     try {
-      await request();
-      signedIn = true;
+      if (await request()) {
+        signedIn = true;
+      } else {
+        checkEmail = true;
+        message = 'Check your email and open the verification link, then sign in.';
+      }
     } catch (e) {
       message = '$e';
     }

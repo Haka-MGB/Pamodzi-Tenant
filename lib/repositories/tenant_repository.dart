@@ -9,15 +9,18 @@ class TenantRepository {
 
   Future<bool> restore() async => (api.token = await store.read()) != null;
 
-  Future<void> login(String email, String password) => _signIn('/login', {'email': email, 'password': password});
+  Future<bool> login(String email, String password) => _signIn('/login', {'email': email, 'password': password});
 
-  Future<void> register({required String name, required String email, required String phone, required String password}) =>
+  Future<bool> register({required String name, required String email, required String phone, required String password}) =>
       _signIn('/register', {'name': name, 'email': email, 'phone': phone, 'password': password});
 
-  Future<void> _signIn(String path, Map<String, Object> body) async {
+  /// False means the server wants the email verified before signing in.
+  Future<bool> _signIn(String path, Map<String, Object> body) async {
     final res = await api.post(path, body);
+    if (res['verificationRequired'] == true) return false;
     api.token = res['token'] as String;
     await store.write(api.token!);
+    return true;
   }
 
   Future<void> logout() async {

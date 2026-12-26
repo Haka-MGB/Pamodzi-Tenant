@@ -44,6 +44,15 @@ void main() {
     expect(s.message, 'Invalid email or password.');
   });
 
+  test('registration that needs email verification saves no token', () async {
+    final store = MemoryStore();
+    final s = SessionViewModel(repo(201, {'verificationRequired': true}, store));
+    await s.register(name: 'T', email: 't@x.co', phone: '', password: 'password123');
+    expect(s.checkEmail, true);
+    expect(s.signedIn, isNot(true));
+    expect(store.value, null);
+  });
+
   test('expired session signs out and clears the token', () async {
     final store = MemoryStore()..value = 'old';
     final r = repo(401, {'error': 'Please sign in again.'}, store);

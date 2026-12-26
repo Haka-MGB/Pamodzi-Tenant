@@ -24,7 +24,7 @@ class _RegisterState extends State<RegisterScreen> {
   Future<void> submit() async {
     if (!form.currentState!.validate()) return;
     await widget.session.register(name: name.text.trim(), email: email.text.trim(), phone: phone.text.trim(), password: password.text);
-    if (mounted && widget.session.signedIn == true) Navigator.popUntil(context, (r) => r.isFirst);
+    if (mounted && (widget.session.signedIn == true || widget.session.checkEmail)) Navigator.popUntil(context, (r) => r.isFirst);
   }
 
   Widget field(TextEditingController c, String label, String? Function(String) check, {TextInputType? type, bool hidden = false}) => Padding(
