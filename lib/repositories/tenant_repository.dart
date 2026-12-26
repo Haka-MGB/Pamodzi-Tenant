@@ -35,8 +35,13 @@ class TenantRepository {
   }
 
   Future<Profile> loadProfile() async => Profile.fromJson(await api.get('/me'));
-  Future<void> updateProfile({required String name, required String email, required String phone}) async {
-    await api.patch('/profile', {'name': name, 'email': email, 'phone': phone});
+  Future<bool> updateProfile({required String name, required String email, required String phone}) async {
+    final res = await api.patch('/profile', {'name': name, 'email': email, 'phone': phone});
+    return res['emailVerificationRequired'] == true;
+  }
+
+  Future<void> resendEmailVerification() async {
+    await api.post('/verification/resend', const {});
   }
 
   Future<void> changePassword(String currentPassword, String newPassword) async {
