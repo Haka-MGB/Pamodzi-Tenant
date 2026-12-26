@@ -57,6 +57,7 @@ class _IssueCardState extends State<IssueCard> {
           ],
         ),
       );
+}
 
 class IssueForm extends StatefulWidget {
   const IssueForm({super.key, required this.repo, required this.linkId});
