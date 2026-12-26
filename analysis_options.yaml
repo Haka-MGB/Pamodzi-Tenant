@@ -1,0 +1,4 @@
+# Committed so "flutter create" does not add one that needs an extra package.
+analyzer:
+  exclude:
+    - build/**
