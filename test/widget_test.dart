@@ -47,6 +47,17 @@ void main() {
     await expectLater(api.upload('/x', Uint8List.fromList([1, 2, 3])), throwsA(isA<ApiException>()));
   });
 
+  test('a wrong current password keeps the session', () async {
+    final store = MemoryStore()..value = 'tok';
+    final r = repo(401, {'error': 'Current password is incorrect.'}, store);
+    final s = SessionViewModel(r);
+    await s.restore();
+    await expectLater(r.changePassword('wrong', 'newpassword1'), throwsA(isA<ApiException>()));
+    await Future<void>.delayed(Duration.zero);
+    expect(s.signedIn, true);
+    expect(store.value, 'tok');
+  });
+
   test('failed login saves no token', () async {
     final store = MemoryStore();
     final s = SessionViewModel(repo(401, {'error': 'Invalid email or password.'}, store));

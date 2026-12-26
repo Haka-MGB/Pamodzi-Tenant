@@ -85,7 +85,9 @@ class ApiService {
   Map<String, dynamic> _decode(http.Response response, String path) {
     Object? data;
     try { data = jsonDecode(response.body); } catch (_) {}
-    if (response.statusCode == 401 && path != '/login') onUnauthorized?.call();
+    // A mistyped current password is also a 401, but the session is still good.
+    final wrongPassword = path == '/password' && data is Map && data['error'] == 'Current password is incorrect.';
+    if (response.statusCode == 401 && path != '/login' && !wrongPassword) onUnauthorized?.call();
     if (response.statusCode >= 300 || data is! Map<String, dynamic>) {
       final message = data is Map ? data['error'] : null;
       throw ApiException(message?.toString() ?? 'Server error (${response.statusCode}).', response.statusCode);
