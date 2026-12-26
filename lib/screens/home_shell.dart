@@ -29,7 +29,7 @@ class _HomeState extends State<HomeShell> {
 
   Future<void> open(Widget screen) async {
     final sent = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => screen));
-    if (sent == true) await vm.load();
+    if (sent == true) await refresh();
   }
 
   /// Reloads connections too, so an approval or move-out shows up.
@@ -72,10 +72,11 @@ class _HomeState extends State<HomeShell> {
           const icons = [Icons.home, Icons.receipt_long, Icons.build, Icons.notifications, Icons.person];
           final children = switch (tab) {
             0 => dashboard(context, data, widget.session.repo, widget.link.id, open, (i) => setState(() => tab = i)),
-            1 => paymentList(data, open),
+            1 => paymentList(data, widget.session.repo, widget.link.id, open),
             2 => maintenanceList(data, widget.session.repo, widget.link.id, open),
-            3 => alerts(),
-            _ => profile(widget.account.data!, data.tenant, connections, widget.session.signOut),
+            3 => [AlertsTab(repo: widget.session.repo)],
+            _ => profile(widget.account.data!, data.tenant, connections, widget.session.signOut,
+                () => open(AccountSettingsScreen(repo: widget.session.repo, profile: widget.account.data!))),
           };
           return Scaffold(
             appBar: AppBar(

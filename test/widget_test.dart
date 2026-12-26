@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -33,6 +34,17 @@ void main() {
     expect(parseAmount('1e9'), null);
     expect(validTransactionId('', 'Cash'), true);
     expect(validTransactionId('', 'Airtel Money'), false);
+  });
+
+  test('uploads declare the image type and refuse other files', () async {
+    String? sent;
+    final api = ApiService(baseUrl: 'https://test', client: MockClient((r) async {
+      sent = r.body;
+      return http.Response('{}', 200);
+    }));
+    await api.upload('/x', Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0]));
+    expect(sent, contains('content-type: image/jpeg'));
+    await expectLater(api.upload('/x', Uint8List.fromList([1, 2, 3])), throwsA(isA<ApiException>()));
   });
 
   test('failed login saves no token', () async {

@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import '../models/models.dart';
 import '../services/api_service.dart';
 import '../services/token_store.dart';
@@ -18,9 +19,13 @@ class TenantRepository {
   Future<bool> _signIn(String path, Map<String, Object> body) async {
     final res = await api.post(path, body);
     if (res['verificationRequired'] == true) return false;
-    api.token = res['token'] as String;
-    await store.write(api.token!);
+    await _saveToken(res['token'] as String);
     return true;
+  }
+
+  Future<void> _saveToken(String value) async {
+    api.token = value;
+    await store.write(value);
   }
 
   Future<void> logout() async {
@@ -29,14 +34,54 @@ class TenantRepository {
   }
 
   Future<Profile> loadProfile() async => Profile.fromJson(await api.get('/me'));
+  Future<bool> updateProfile({required String name, required String email, required String phone}) async {
+    final res = await api.patch('/profile', {'name': name, 'email': email, 'phone': phone});
+    return res['emailVerificationRequired'] == true;
+  }
+
+  Future<void> resendEmailVerification() async {
+    await api.post('/verification/resend', const {});
+  }
+
+  Future<void> changePassword(String currentPassword, String newPassword) async {
+    final res = await api.patch('/password', {'currentPassword': currentPassword, 'newPassword': newPassword});
+    await _saveToken(res['token'] as String);
+  }
+
+  Future<void> requestPasswordReset(String email) async {
+    await api.post('/password/forgot', {'email': email});
+  }
+
+  Future<List<TenantNotification>> loadNotifications() async {
+    final res = await api.get('/notifications');
+    return [for (final item in res['notifications'] as List) TenantNotification.fromJson(item as Map<String, dynamic>)];
+  }
+
+  Future<void> markNotificationRead(String id) async {
+    await api.patch('/notifications/$id', const {});
+  }
 
   Future<void> connect(String code) => api.post('/connect', {'code': code});
 
   Future<Tenancy> loadTenancy(String linkId) async => Tenancy.fromJson(await api.get('/links/$linkId'));
 
-  Future<void> submitPayment(String linkId, {required double amount, required String method, required String period, required String transactionId}) =>
-      api.post('/links/$linkId/payments', {'amount': amount, 'method': method, 'period': period, 'transactionId': transactionId});
+  Future<String> submitPayment(String linkId, {required double amount, required String method, required String period, required String transactionId}) async {
+    final res = await api.post('/links/$linkId/payments', {
+      'amount': amount, 'method': method, 'period': period, 'transactionId': transactionId,
+    });
+    return res['paymentId'] as String;
+  }
 
-  Future<void> reportIssue(String linkId, {required String title, required String description, required String category, required String priority}) =>
-      api.post('/links/$linkId/issues', {'title': title, 'description': description, 'category': category, 'priority': priority});
+  Future<void> uploadPaymentProof(String linkId, String paymentId, Uint8List bytes) =>
+      api.upload('/links/$linkId/payments/$paymentId/proof', bytes);
+
+  Future<String> reportIssue(String linkId, {required String title, required String description, required String category, required String priority}) async {
+    final res = await api.post('/links/$linkId/issues', {
+      'title': title, 'description': description, 'category': category, 'priority': priority,
+    });
+    return res['issueId'] as String;
+  }
+
+  Future<void> uploadIssuePhoto(String linkId, String issueId, Uint8List bytes) =>
+      api.upload('/links/$linkId/issues/$issueId/photo', bytes);
 }
