@@ -99,7 +99,7 @@ class _AccountSettingsState extends State<AccountSettingsScreen> {
     setState(() => busy = true);
     try {
       await widget.repo.updateProfile(name: name.text.trim(), email: email.text.trim(), phone: phone.text.trim());
-      if (mounted) say(context, 'Profile saved. If you changed your email, verify the new address from your inbox.');
+      if (mounted) { say(context, 'Profile saved. If you changed your email, verify the new address from your inbox.'); Navigator.pop(context, true); }
     } catch (e) {
       if (mounted) say(context, '$e');
     } finally {
