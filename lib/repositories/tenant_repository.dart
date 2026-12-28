@@ -72,6 +72,14 @@ class TenantRepository {
     return res['paymentId'] as String;
   }
 
+
+  Future<String> submitInvoicePayment(String linkId, {required String invoiceId, required int amountMinor, required String method, required String transactionReference}) async {
+    final res = await api.post('/links/$linkId/invoices/$invoiceId/payments', {
+      'amountMinor': amountMinor, 'method': method, 'transactionReference': transactionReference,
+    });
+    return res['paymentId'] as String;
+  }
+
   Future<void> uploadPaymentProof(String linkId, String paymentId, Uint8List bytes) =>
       api.upload('/links/$linkId/payments/$paymentId/proof', bytes);
 
