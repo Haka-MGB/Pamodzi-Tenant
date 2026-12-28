@@ -234,52 +234,55 @@ const _months = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
 String periodOf(DateTime d) => '${_months[d.month - 1]} ${d.year}';
 
 class PayScreen extends StatefulWidget {
-  const PayScreen({super.key, required this.repo, required this.linkId, required this.period, required this.suggested});
+  const PayScreen({super.key, required this.repo, required this.linkId, required this.period, required this.suggested, this.invoice, this.destination});
   final TenantRepository repo;
   final String linkId, period;
   final double suggested;
+  final RentInvoice? invoice;
+  final PaymentDestination? destination;
   @override
   State<PayScreen> createState() => _PayState();
 }
 
 class _PayState extends State<PayScreen> with Submits {
   final form = GlobalKey<FormState>();
-  late final amount = TextEditingController(text: widget.suggested > 0 ? widget.suggested.toStringAsFixed(2) : '');
   final txn = TextEditingController();
   String method = 'Airtel Money';
-  late String period = widget.period;
 
   @override
   void dispose() {
-    amount.dispose();
     txn.dispose();
     super.dispose();
   }
 
   Future<void> submit() async {
-    if (!form.currentState!.validate()) return;
-    final value = parseAmount(amount.text)!;
-    final ok = await showDialog<bool>(
+    final invoice = widget.invoice;
+    if (invoice == null || invoice.remainingMinor <= 0 || !form.currentState!.validate()) return;
+    final transactionId = txn.text.trim();
+    final amountMinor = invoice.remainingMinor;
+    final value = amountMinor / 100;
+    final confirmed = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('Submit this payment?'),
-        content: Text('${kwacha(value)} for $period by $method'),
+        content: Text('${kwacha(value)} for ${invoice.period} by $method'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Go back')),
           FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Submit')),
         ],
       ),
     );
-    if (ok != true) return;
-    final transactionId = txn.text.trim();
+    if (confirmed != true) return;
     await send(
       () async {
-        await widget.repo.submitPayment(widget.linkId, amount: value, method: method, period: period, transactionId: transactionId);
+        await widget.repo.submitInvoicePayment(widget.linkId, invoiceId: invoice.id,
+          amountMinor: amountMinor, method: method, transactionReference: transactionId);
       },
       'Submitted.',
       onSuccess: () => Navigator.pushReplacement(
         context,
-        MaterialPageRoute<bool>(builder: (_) => PaymentSubmitted(amount: value, period: period, method: method, transactionId: transactionId)),
+        MaterialPageRoute<bool>(builder: (_) => PaymentSubmitted(
+          amount: value, period: invoice.period, method: method, transactionId: transactionId)),
         result: true,
       ),
     );
@@ -287,43 +290,80 @@ class _PayState extends State<PayScreen> with Submits {
 
   @override
   Widget build(BuildContext context) {
-    final now = DateTime.now();
-    final periods = {widget.period, for (var i = -3; i <= 1; i++) periodOf(DateTime(now.year, now.month + i))};
+    final invoice = widget.invoice;
+    final destination = widget.destination;
+    if (invoice == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Payment')),
+        body: const Padding(
+          padding: EdgeInsets.all(20),
+          child: Notice('Your landlord has not issued an invoice yet. You can view previous payment records while you wait.'),
+        ),
+      );
+    }
     return Scaffold(
-      appBar: AppBar(title: const Text('Submit a payment')),
+      appBar: AppBar(title: const Text('Pay invoice')),
       body: Form(
         key: form,
         child: ListView(padding: const EdgeInsets.all(16), children: [
-          const Notice('Pay your landlord first, then record it here. This app does not move money.'),
-          const SizedBox(height: 4),
-          DropdownButtonFormField<String>(
-            value: period,
-            decoration: const InputDecoration(labelText: 'Rent month'),
-            items: [for (final m in periods) DropdownMenuItem(value: m, child: Text(m))],
-            onChanged: (v) => period = v!,
-          ),
+          AppCard(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const Text('AMOUNT DUE', style: TextStyle(fontWeight: FontWeight.w700, letterSpacing: 1)),
+            const SizedBox(height: 6),
+            Text(kwacha(invoice.remaining), style: Theme.of(context).textTheme.displaySmall),
+            Text(invoice.period, style: Theme.of(context).textTheme.bodyMedium),
+            const Divider(height: 24),
+            for (final item in invoice.items)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 5),
+                child: Row(children: [
+                  Expanded(child: Text(item.description)),
+                  Text(kwacha(item.amountMinor / 100), style: const TextStyle(fontWeight: FontWeight.w600)),
+                ]),
+              ),
+            const Divider(height: 24),
+            Row(children: [
+              const Expanded(child: Text('Invoice total')),
+              Text(kwacha(invoice.total), style: const TextStyle(fontWeight: FontWeight.w700)),
+            ]),
+            if (invoice.confirmedMinor > 0) Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text('Confirmed payments: ${kwacha(invoice.confirmedMinor / 100)}'),
+            ),
+            if (invoice.pendingMinor > 0) Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text('Pending confirmation: ${kwacha(invoice.pendingMinor / 100)}'),
+            ),
+          ])),
           const SizedBox(height: 12),
-          TextFormField(
-            controller: amount,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(labelText: 'Amount (K), full or part'),
-            validator: (v) => parseAmount(v ?? '') == null ? 'Enter a valid amount' : null,
-          ),
+          if (destination == null || !destination.configured)
+            const Notice('Your landlord has not added payment instructions yet. Contact them before sending money.', tone: Tone.warning)
+          else
+            AppCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const SectionTitle('Pay your landlord'),
+              Text(destination.provider, style: const TextStyle(fontWeight: FontWeight.w700)),
+              Text(destination.accountName),
+              SelectableText(destination.accountNumber, style: Theme.of(context).textTheme.titleLarge),
+              if (destination.instructions.isNotEmpty) Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(destination.instructions),
+              ),
+            ])),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
             value: method,
-            decoration: const InputDecoration(labelText: 'Method'),
-            items: [for (final m in ['Airtel Money', 'MTN MoMo', 'Bank Transfer', 'Direct Deposit', 'Cash']) DropdownMenuItem(value: m, child: Text(m))],
-            onChanged: (v) => method = v!,
+            decoration: const InputDecoration(labelText: 'Payment method'),
+            items: [for (final m in ['Airtel Money', 'MTN MoMo', 'Zamtel Kwacha', 'Bank Transfer', 'Direct Deposit', 'Cash']) DropdownMenuItem(value: m, child: Text(m))],
+            onChanged: (v) => setState(() => method = v!),
           ),
           const SizedBox(height: 12),
           TextFormField(
             controller: txn,
-            decoration: const InputDecoration(labelText: 'Transaction ID (optional for cash)'),
-            validator: (v) => validTransactionId(v ?? '', method) ? null : 'Enter the ID from your receipt or SMS',
+            decoration: const InputDecoration(labelText: 'Transaction reference'),
+            validator: (v) => method == 'Cash' || validTransactionId(v ?? '', method) ? null : 'Enter the reference from your payment confirmation',
           ),
           const SizedBox(height: 16),
-          SubmitButton(busy: busy, label: 'Submit for confirmation', onPressed: submit),
+          SubmitButton(busy: busy, label: 'Submit payment for confirmation',
+            onPressed: destination == null || !destination.configured || invoice.remainingMinor <= 0 ? null : submit),
         ]),
       ),
     );
