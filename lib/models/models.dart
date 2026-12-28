@@ -68,6 +68,40 @@ class TenantNotification {
   bool get isRead => readAt.isNotEmpty;
 }
 
+class InvoiceItem {
+  InvoiceItem.fromJson(Map<String, dynamic> j)
+      : description = _str(j['description']), amountMinor = _intOrNull(j['amountMinor']) ?? 0;
+  final String description;
+  final int amountMinor;
+}
+
+class RentInvoice {
+  RentInvoice.fromJson(Map<String, dynamic> j)
+      : id = _str(j['id']), period = _str(j['period']), dueDate = _str(j['dueDate']),
+        status = _str(j['status']), currency = _str(j['currency']),
+        totalMinor = _intOrNull(j['totalMinor']) ?? 0,
+        confirmedMinor = _intOrNull(j['confirmedMinor']) ?? 0,
+        pendingMinor = _intOrNull(j['pendingMinor']) ?? 0,
+        remainingMinor = _intOrNull(j['remainingMinor']) ?? 0,
+        notes = _str(j['notes']),
+        items = [for (final i in (j['items'] as List? ?? const [])) InvoiceItem.fromJson(i as Map<String, dynamic>)];
+  final String id, period, dueDate, status, currency, notes;
+  final int totalMinor, confirmedMinor, pendingMinor, remainingMinor;
+  final List<InvoiceItem> items;
+  double get remaining => remainingMinor / 100;
+  double get total => totalMinor / 100;
+}
+
+class PaymentDestination {
+  PaymentDestination.fromJson(Map<String, dynamic> j)
+      : collectionMode = _str(j['collection_mode']),
+        destinationType = _str(j['destination_type']),
+        provider = _str(j['provider']), accountName = _str(j['account_name']),
+        accountNumber = _str(j['account_number']), instructions = _str(j['instructions']);
+  final String collectionMode, destinationType, provider, accountName, accountNumber, instructions;
+  bool get configured => accountNumber.isNotEmpty && provider.isNotEmpty;
+}
+
 class Tenancy {
   Tenancy.fromJson(Map<String, dynamic> j)
       : readOnly = j['readOnly'] == true,
@@ -75,13 +109,17 @@ class Tenancy {
         summary = j['summary'] == null ? null : RentSummary.fromJson(j['summary'] as Map<String, dynamic>),
         payments = [for (final p in j['payments'] as List) Payment.fromJson(p as Map<String, dynamic>)],
         issues = [for (final i in j['issues'] as List) Issue.fromJson(i as Map<String, dynamic>)],
-        documents = [for (final d in (j['documents'] as List? ?? const [])) TenantDocument.fromJson(d as Map<String, dynamic>)];
+        documents = [for (final d in (j['documents'] as List? ?? const [])) TenantDocument.fromJson(d as Map<String, dynamic>)],
+        invoices = [for (final i in (j['invoices'] as List? ?? const [])) RentInvoice.fromJson(i as Map<String, dynamic>)],
+        paymentDestination = j['paymentDestination'] == null ? null : PaymentDestination.fromJson(j['paymentDestination'] as Map<String, dynamic>);
   final bool readOnly;
   final Tenant tenant;
   final RentSummary? summary;
   final List<Payment> payments;
   final List<Issue> issues;
   final List<TenantDocument> documents;
+  final List<RentInvoice> invoices;
+  final PaymentDestination? paymentDestination;
 }
 
 class Connection {
