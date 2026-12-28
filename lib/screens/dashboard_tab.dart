@@ -28,7 +28,9 @@ class Dashboard extends StatelessWidget {
     final latestIssue = data.issues.where((i) => i.status != 'resolved').firstOrNull;
     PaymentDetail detail(Payment p) => PaymentDetail(tenant: t, payment: p, repo: repo, linkId: linkId, readOnly: data.readOnly);
     void push(Widget screen) => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => screen));
-    void pay() => open(PayScreen(repo: repo, linkId: linkId, period: s!.period, suggested: s.remaining));
+    final activeInvoice = data.invoices.where((invoice) => invoice.status == 'issued' || invoice.status == 'partially_paid').firstOrNull;
+    void pay() => open(PayScreen(repo: repo, linkId: linkId, period: activeInvoice?.period ?? s!.period,
+      suggested: activeInvoice?.remaining ?? s.remaining, invoice: activeInvoice, destination: data.paymentDestination));
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(greeting, style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
@@ -100,7 +102,7 @@ class _RentCard extends StatelessWidget {
       child: DefaultTextStyle.merge(
         style: const TextStyle(color: Colors.white),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('${s.period} rent: ${kwacha(rent)}', style: const TextStyle(color: soft)),
+          Text('${s.period} invoice', style: const TextStyle(color: soft)),
           const SizedBox(height: 8),
           Text(kwacha(s.remaining), style: Theme.of(context).textTheme.displaySmall?.copyWith(color: Colors.white)),
           const Text('not yet confirmed as paid this month', style: TextStyle(color: soft)),
