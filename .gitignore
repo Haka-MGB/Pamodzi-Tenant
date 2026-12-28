@@ -3,3 +3,11 @@ build/
 .env*
 *.jks
 key.properties
+.idea/
+*.iml
+.flutter-plugins-dependencies
+android/local.properties
+windows/
+macos/
+linux/
+ios/

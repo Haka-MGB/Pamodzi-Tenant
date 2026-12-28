@@ -65,15 +65,29 @@ class TenantRepository {
 
   Future<Tenancy> loadTenancy(String linkId) async => Tenancy.fromJson(await api.get('/links/$linkId'));
 
-  Future<String> submitPayment(String linkId, {required double amount, required String method, required String period, required String transactionId}) async {
-    final res = await api.post('/links/$linkId/payments', {
+  Future<String> submitPayment(String linkId, {required double amount, required String method, required String period, required String transactionId, String? invoiceId}) async {
+    final body = <String, Object>{
       'amount': amount, 'method': method, 'period': period, 'transactionId': transactionId,
-    });
+      if (invoiceId != null && invoiceId.isNotEmpty) 'invoiceId': invoiceId,
+    };
+    final res = await api.post('/links/$linkId/payments', body);
     return res['paymentId'] as String;
   }
 
   Future<void> uploadPaymentProof(String linkId, String paymentId, Uint8List bytes) =>
       api.upload('/links/$linkId/payments/$paymentId/proof', bytes);
+
+  /// Fetch the full invoice list for a tenancy link.
+  Future<List<Invoice>> loadInvoices(String linkId) async {
+    final res = await api.get('/links/$linkId/invoices');
+    return [for (final iv in (res['invoices'] as List? ?? const [])) Invoice.fromJson(iv as Map<String, dynamic>)];
+  }
+
+  /// Fetch a single invoice with full detail.
+  Future<Invoice> loadInvoice(String linkId, String invoiceId) async {
+    final res = await api.get('/links/$linkId/invoices/$invoiceId');
+    return Invoice.fromJson(res);
+  }
 
   Future<String> reportIssue(String linkId, {required String title, required String description, required String category, required String priority}) async {
     final res = await api.post('/links/$linkId/issues', {

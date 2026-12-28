@@ -23,13 +23,19 @@ class RentSummary {
   RentSummary.fromJson(Map<String, dynamic> j)
       : period = _str(j['period']), confirmed = _num(j['confirmed']),
         pending = _num(j['pending']), remaining = _num(j['remaining']),
+        // availableToSubmit is the amount the tenant can still submit right now:
+        // server sends it when pending > 0, otherwise falls back to remaining.
+        availableToSubmit = j['availableToSubmit'] != null ? _num(j['availableToSubmit']) : _num(j['remaining']),
         arrears = [for (final a in (j['arrears'] as List? ?? const [])) Arrear.fromJson(a as Map<String, dynamic>)],
         arrearsTotal = _num(j['arrearsTotal']), lateFeesTotal = _num(j['lateFeesTotal']),
         rentDueDay = _intOrNull(j['rentDueDay']), graceDays = _intOrNull(j['graceDays']);
   final String period;
-  final double confirmed, pending, remaining, arrearsTotal, lateFeesTotal;
+  final double confirmed, pending, remaining, availableToSubmit, arrearsTotal, lateFeesTotal;
   final int? rentDueDay, graceDays;
   final List<Arrear> arrears;
+
+  /// True when pending submissions already cover the full balance.
+  bool get fullyPendingOrPaid => availableToSubmit <= 0;
 }
 
 class Payment {
@@ -42,6 +48,64 @@ class Payment {
   final double amount;
   bool get confirmed => status == 'paid';
   String get statusLabel => confirmed ? 'Confirmed' : status == 'pending' ? 'Awaiting confirmation' : status == 'rejected' ? 'Rejected' : status;
+}
+
+/// A landlord-generated invoice for one period.
+class Invoice {
+  Invoice.fromJson(Map<String, dynamic> j)
+      : id = _str(j['id']),
+        period = _str(j['period']),
+        status = _str(j['status']),
+        issueDate = _str(j['issueDate']),
+        dueDate = _str(j['dueDate']),
+        totalAmount = _num(j['totalAmount']),
+        confirmedAmount = _num(j['confirmedAmount']),
+        pendingAmount = _num(j['pendingAmount']),
+        remainingAmount = _num(j['remainingAmount']),
+        notes = _str(j['notes']),
+        items = [
+          for (final i in (j['items'] as List? ?? const []))
+            InvoiceItem.fromJson(i as Map<String, dynamic>)
+        ];
+  final String id, period, status, issueDate, dueDate, notes;
+  final double totalAmount, confirmedAmount, pendingAmount, remainingAmount;
+  final List<InvoiceItem> items;
+
+  bool get isPaid => status == 'paid';
+  bool get isOverdue => status == 'overdue';
+  bool get isCancelled => status == 'cancelled';
+
+  String get statusLabel => switch (status) {
+        'paid' => 'Paid',
+        'partial' => 'Partially paid',
+        'pending' => 'Awaiting payment',
+        'overdue' => 'Overdue',
+        'cancelled' => 'Cancelled',
+        _ => status,
+      };
+}
+
+class InvoiceItem {
+  InvoiceItem.fromJson(Map<String, dynamic> j)
+      : description = _str(j['description']),
+        amount = _num(j['amount']);
+  final String description;
+  final double amount;
+}
+
+/// Where the tenant should send money for a given payment method.
+class PaymentDestination {
+  PaymentDestination.fromJson(Map<String, dynamic> j)
+      : type = _str(j['type']),
+        provider = _str(j['provider']),
+        accountNumber = _str(j['accountNumber']),
+        accountName = _str(j['accountName']),
+        instructions = _str(j['instructions']);
+  final String type, provider, accountNumber, accountName, instructions;
+
+  /// Whether this destination is a manual "pay first, record here" method
+  /// (as opposed to automated/platform collection).
+  bool get isManual => type == 'manual' || type == '';
 }
 
 class Issue {
@@ -73,15 +137,24 @@ class Tenancy {
       : readOnly = j['readOnly'] == true,
         tenant = Tenant.fromJson(j['tenant'] as Map<String, dynamic>),
         summary = j['summary'] == null ? null : RentSummary.fromJson(j['summary'] as Map<String, dynamic>),
-        payments = [for (final p in j['payments'] as List) Payment.fromJson(p as Map<String, dynamic>)],
-        issues = [for (final i in j['issues'] as List) Issue.fromJson(i as Map<String, dynamic>)],
-        documents = [for (final d in (j['documents'] as List? ?? const [])) TenantDocument.fromJson(d as Map<String, dynamic>)];
+        payments = [for (final p in (j['payments'] as List? ?? const [])) Payment.fromJson(p as Map<String, dynamic>)],
+        // Guard against null — the backend currently returns empty lists but
+        // an older or partial response may omit these fields entirely.
+        issues = [for (final i in (j['issues'] as List? ?? const [])) Issue.fromJson(i as Map<String, dynamic>)],
+        documents = [for (final d in (j['documents'] as List? ?? const [])) TenantDocument.fromJson(d as Map<String, dynamic>)],
+        invoices = [for (final iv in (j['invoices'] as List? ?? const [])) Invoice.fromJson(iv as Map<String, dynamic>)],
+        paymentDestinations = [
+          for (final dest in (j['paymentDestinations'] as List? ?? const []))
+            PaymentDestination.fromJson(dest as Map<String, dynamic>)
+        ];
   final bool readOnly;
   final Tenant tenant;
   final RentSummary? summary;
   final List<Payment> payments;
   final List<Issue> issues;
   final List<TenantDocument> documents;
+  final List<Invoice> invoices;
+  final List<PaymentDestination> paymentDestinations;
 }
 
 class Connection {

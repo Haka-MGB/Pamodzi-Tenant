@@ -28,7 +28,22 @@ class Dashboard extends StatelessWidget {
     final latestIssue = data.issues.where((i) => i.status != 'resolved').firstOrNull;
     PaymentDetail detail(Payment p) => PaymentDetail(tenant: t, payment: p, repo: repo, linkId: linkId, readOnly: data.readOnly);
     void push(Widget screen) => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => screen));
-    void pay() => open(PayScreen(repo: repo, linkId: linkId, period: s!.period, suggested: s.remaining));
+    void pay() {
+      final sum = s!;
+      // When pending submissions already cover the balance, sending the user
+      // to the pay form invites a duplicate full-balance submission.
+      if (sum.remaining > 0 && sum.availableToSubmit <= 0 && sum.pending > 0) {
+        goTo(1);
+      } else {
+        open(PayScreen(
+          repo: repo,
+          linkId: linkId,
+          period: sum.period,
+          suggested: sum.availableToSubmit > 0 ? sum.availableToSubmit : sum.remaining,
+          paymentDestinations: data.paymentDestinations,
+        ));
+      }
+    }
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(greeting, style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
@@ -53,6 +68,7 @@ class Dashboard extends StatelessWidget {
         if (!data.readOnly) (Icons.build_outlined, 'Report issue', () => open(IssueForm(repo: repo, linkId: linkId))),
         (Icons.receipt_long_outlined, 'Receipts', () => push(ReceiptsScreen(data: data, repo: repo, linkId: linkId))),
         (Icons.description_outlined, 'My lease', () => push(LeaseScreen(data: data))),
+        if (data.invoices.isNotEmpty) (Icons.request_quote_outlined, 'Invoices', () => goTo(1)),
       ]),
       SectionTitle('Recent payments', action: 'View all', onAction: () => goTo(1)),
       if (data.payments.isEmpty) const AppCard(child: Text('No payments yet.')),
@@ -84,11 +100,14 @@ class _RentCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = summary;
     final paid = s.remaining <= 0;
+    final pendingCoversBalance = !paid && s.availableToSubmit <= 0 && s.pending > 0;
     final (icon, status) = paid
         ? (Icons.check_circle, 'Paid')
-        : s.pending > 0
-            ? (Icons.hourglass_top, 'Awaiting confirmation')
-            : (Icons.schedule, 'Not yet confirmed');
+        : pendingCoversBalance
+            ? (Icons.hourglass_top, 'All submitted · awaiting confirmation')
+            : s.pending > 0
+                ? (Icons.hourglass_top, 'Awaiting confirmation')
+                : (Icons.schedule, 'Not yet confirmed');
     const soft = Color(0xFFC5D9CD);
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -104,6 +123,8 @@ class _RentCard extends StatelessWidget {
           const SizedBox(height: 8),
           Text(kwacha(s.remaining), style: Theme.of(context).textTheme.displaySmall?.copyWith(color: Colors.white)),
           const Text('not yet confirmed as paid this month', style: TextStyle(color: soft)),
+          if (!paid && s.pending > 0 && s.availableToSubmit > 0)
+            Text('You can submit ${kwacha(s.availableToSubmit)} more now', style: const TextStyle(color: soft)),
           const SizedBox(height: 12),
           Row(children: [
             Icon(icon, size: 18, color: paid ? const Color(0xFF7FD3AA) : const Color(0xFFF0C060)),
