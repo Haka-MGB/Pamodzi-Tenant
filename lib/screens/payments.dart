@@ -257,7 +257,7 @@ class _PayState extends State<PayScreen> with Submits {
 
   Future<void> submit() async {
     final invoice = widget.invoice;
-    if (invoice == null || invoice.remainingMinor <= 0 || !form.currentState!.validate()) return;
+    if (invoice == null || invoice.remainingMinor <= 0 || widget.destination == null || !widget.destination!.configured || !form.currentState!.validate()) return;
     final transactionId = txn.text.trim();
     final amountMinor = invoice.remainingMinor;
     final value = amountMinor / 100;
@@ -362,8 +362,7 @@ class _PayState extends State<PayScreen> with Submits {
             validator: (v) => method == 'Cash' || validTransactionId(v ?? '', method) ? null : 'Enter the reference from your payment confirmation',
           ),
           const SizedBox(height: 16),
-          SubmitButton(busy: busy, label: 'Submit payment for confirmation',
-            onPressed: destination == null || !destination.configured || invoice.remainingMinor <= 0 ? null : submit),
+          SubmitButton(busy: busy, label: 'Submit payment for confirmation', onPressed: submit),
         ]),
       ),
     );
