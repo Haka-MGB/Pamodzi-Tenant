@@ -1,6 +1,6 @@
 # Pamodzi Tenant App
 
-A Flutter app for tenants using the [Pamodzi](https://pamodzi-phi.vercel.app) property management platform. Tenants connect to their landlord with a short code, then track rent, submit payments, report repairs, and read notifications — all from their phone.
+A Flutter app for tenants using the [Pamodzi](https://pamodzi-pms.vercel.app) property management platform. Tenants connect to their landlord with a short code, then track rent, submit payments, report repairs, and read notifications — all from their phone.
 
 ---
 
@@ -30,7 +30,7 @@ lib/
 │   └── tenant_repository.dart  Single data layer — all API calls go here
 ├── services/
 │   ├── api_service.dart        HTTP client with Bearer token, timeout, and error handling
-│   └── token_store.dart        Secure storage for the JWT (flutter_secure_storage)
+│   └── token_store.dart        Secure storage for the signed tenant token
 ├── viewmodels/
 │   ├── session_viewmodel.dart  Sign-in / sign-out state, shared across the app
 │   ├── loaders.dart            Generic async loader (AccountViewModel, Loader<T>)
@@ -59,7 +59,7 @@ The backend is a Next.js app deployed on Vercel. The tenant-facing routes all li
 | Method | Path | What it does |
 |---|---|---|
 | POST | `/api/tenant/register` | Create account |
-| POST | `/api/tenant/login` | Sign in, receive JWT |
+| POST | `/api/tenant/login` | Sign in, receive a signed tenant token |
 | GET | `/api/tenant/me` | Account profile and all connections |
 | POST | `/api/tenant/connect` | Submit a connection request with a landlord code |
 | GET | `/api/tenant/links/:id` | Full tenancy data (payments, issues, documents, summary) |
@@ -123,7 +123,7 @@ flutter run --dart-define=API_URL=http://10.0.2.2:3000
 flutter run -d chrome --dart-define-from-file=app.env
 ```
 
-`app.env` is pre-configured to point at the live deployment (`https://pamodzi-phi.vercel.app`).
+`app.env` is pre-configured to point at the live deployment (`https://pamodzi-pms.vercel.app`).
 
 > **Note:** QR code scanning (`mobile_scanner`) does not work on web. All other features work in Chrome.
 
@@ -158,7 +158,7 @@ flutter test
 `app.env` holds the only build-time setting the app needs:
 
 ```env
-API_URL=https://pamodzi-phi.vercel.app
+API_URL=https://pamodzi-pms.vercel.app
 ```
 
 This file is compiled into the app binary, so anyone who decompiles the APK can read it. **Never put secrets here.** Supabase keys and the session secret live only on the server.
@@ -167,7 +167,7 @@ This file is compiled into the app binary, so anyone who decompiles the APK can 
 
 ## Security model
 
-- Tenant JWTs are separate from landlord session cookies. Neither is accepted on the other's routes.
+- Signed tenant bearer tokens are separate from landlord session cookies. Neither is accepted on the other's routes.
 - Every API request verifies that the requested link belongs to the authenticated tenant account.
 - Ended connections allow reads only — no payment submission or issue reporting.
 - Duplicate transaction IDs are rejected at the database level.
@@ -182,7 +182,7 @@ This file is compiled into the app binary, so anyone who decompiles the APK can 
 |---|---|
 | `http` | HTTP client |
 | `http_parser` | MIME type handling for file uploads |
-| `flutter_secure_storage` | Encrypted JWT storage |
+| `flutter_secure_storage` | Encrypted tenant-token storage |
 | `mobile_scanner` | QR code scanner (Android/iOS) |
 | `image_picker` | Pick photos for payment proof and repair issues |
 | `pdf` + `printing` | Generate and share PDF payment receipts |

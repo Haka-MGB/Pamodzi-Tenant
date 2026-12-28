@@ -1,9 +1,11 @@
 import 'dart:convert';
 import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:pamodzi_tenant/main.dart';
+import 'package:pamodzi_tenant/models/models.dart';
 import 'package:pamodzi_tenant/repositories/tenant_repository.dart';
 import 'package:pamodzi_tenant/services/api_service.dart';
 import 'package:pamodzi_tenant/services/token_store.dart';
@@ -21,8 +23,16 @@ class MemoryStore implements TokenStore {
   Future<void> clear() async => value = null;
 }
 
-TenantRepository repo(int status, Object body, MemoryStore store) => TenantRepository(
-    ApiService(baseUrl: 'https://test', client: MockClient((_) async => http.Response(jsonEncode(body), status))), store);
+TenantRepository repo(int status, Object body, MemoryStore store) =>
+    TenantRepository(
+      ApiService(
+        baseUrl: 'https://test',
+        client: MockClient(
+          (_) async => http.Response(jsonEncode(body), status),
+        ),
+      ),
+      store,
+    );
 
 void main() {
   test('validation', () {
@@ -38,13 +48,19 @@ void main() {
 
   test('uploads declare the image type and refuse other files', () async {
     String? sent;
-    final api = ApiService(baseUrl: 'https://test', client: MockClient((r) async {
-      sent = latin1.decode(r.bodyBytes);
-      return http.Response('{}', 200);
-    }));
+    final api = ApiService(
+      baseUrl: 'https://test',
+      client: MockClient((r) async {
+        sent = latin1.decode(r.bodyBytes);
+        return http.Response('{}', 200);
+      }),
+    );
     await api.upload('/x', Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0]));
     expect(sent, contains('content-type: image/jpeg'));
-    await expectLater(api.upload('/x', Uint8List.fromList([1, 2, 3])), throwsA(isA<ApiException>()));
+    await expectLater(
+      api.upload('/x', Uint8List.fromList([1, 2, 3])),
+      throwsA(isA<ApiException>()),
+    );
   });
 
   test('a wrong current password keeps the session', () async {
@@ -52,7 +68,10 @@ void main() {
     final r = repo(401, {'error': 'Current password is incorrect.'}, store);
     final s = SessionViewModel(r);
     await s.restore();
-    await expectLater(r.changePassword('wrong', 'newpassword1'), throwsA(isA<ApiException>()));
+    await expectLater(
+      r.changePassword('wrong', 'newpassword1'),
+      throwsA(isA<ApiException>()),
+    );
     await Future<void>.delayed(Duration.zero);
     expect(s.signedIn, true);
     expect(store.value, 'tok');
@@ -60,7 +79,9 @@ void main() {
 
   test('failed login saves no token', () async {
     final store = MemoryStore();
-    final s = SessionViewModel(repo(401, {'error': 'Invalid email or password.'}, store));
+    final s = SessionViewModel(
+      repo(401, {'error': 'Invalid email or password.'}, store),
+    );
     await s.signIn('a@b.co', 'wrong');
     expect(s.signedIn, isNot(true));
     expect(store.value, null);
@@ -69,11 +90,79 @@ void main() {
 
   test('registration that needs email verification saves no token', () async {
     final store = MemoryStore();
-    final s = SessionViewModel(repo(201, {'verificationRequired': true}, store));
-    await s.register(name: 'T', email: 't@x.co', phone: '', password: 'password123');
+    final s = SessionViewModel(
+      repo(201, {'verificationRequired': true}, store),
+    );
+    await s.register(
+      name: 'T',
+      email: 't@x.co',
+      phone: '',
+      password: 'password123',
+    );
     expect(s.checkEmail, true);
     expect(s.signedIn, isNot(true));
     expect(store.value, null);
+  });
+
+  test(
+    'invoice detail reads the invoice envelope returned by the API',
+    () async {
+      final api = ApiService(
+        baseUrl: 'https://test',
+        client: MockClient(
+          (request) async => http.Response(
+            jsonEncode({
+              'invoice': {
+                'id': 'inv-1',
+                'period': 'December 2026',
+                'status': 'pending',
+                'totalAmount': 1700,
+                'items': [],
+              },
+            }),
+            200,
+          ),
+        ),
+      );
+      final invoice = await TenantRepository(
+        api,
+        MemoryStore(),
+      ).loadInvoice('link-1', 'inv-1');
+      expect(invoice.id, 'inv-1');
+      expect(invoice.totalAmount, 1700);
+    },
+  );
+
+  test(
+    'verification resend sends the address without requiring a session token',
+    () async {
+      String? requestedPath;
+      Map<String, dynamic>? sentBody;
+      final api = ApiService(
+        baseUrl: 'https://test',
+        client: MockClient((request) async {
+          requestedPath = request.url.path;
+          sentBody = jsonDecode(request.body) as Map<String, dynamic>;
+          expect(request.headers.containsKey('Authorization'), false);
+          return http.Response('{}', 200);
+        }),
+      );
+      await TenantRepository(
+        api,
+        MemoryStore(),
+      ).resendEmailVerification('tenant@example.com');
+      expect(requestedPath, '/api/tenant/verification/resend');
+      expect(sentBody, {'email': 'tenant@example.com'});
+    },
+  );
+
+  test('payment rejection reason accepts the backend response field', () {
+    final payment = Payment.fromJson({
+      'id': 'p1',
+      'status': 'rejected',
+      'rejectionReason': 'Reference could not be verified.',
+    });
+    expect(payment.rejectionReason, 'Reference could not be verified.');
   });
 
   test('expired session signs out and clears the token', () async {
@@ -88,8 +177,13 @@ void main() {
   });
 
   testWidgets('a new account is asked for a landlord code', (tester) async {
-    final body = {'account': {'name': 'T', 'email': 't@x.co', 'phone': ''}, 'links': []};
-    await tester.pumpWidget(PamodziApp(repo: repo(200, body, MemoryStore()..value = 'token')));
+    final body = {
+      'account': {'name': 'T', 'email': 't@x.co', 'phone': ''},
+      'links': [],
+    };
+    await tester.pumpWidget(
+      PamodziApp(repo: repo(200, body, MemoryStore()..value = 'token')),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Ask to connect'), findsOneWidget);
   });
@@ -98,5 +192,6 @@ void main() {
     await tester.pumpWidget(PamodziApp(repo: repo(200, {}, MemoryStore())));
     await tester.pumpAndSettle();
     expect(find.text('Sign in'), findsOneWidget);
+    expect(find.text('Resend verification email'), findsOneWidget);
   });
 }

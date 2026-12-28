@@ -7,4 +7,4 @@ git config --global --add safe.directory /tmp/flutter
 flutter config --enable-web
 flutter create . --platforms=web --project-name pamodzi_tenant
 flutter pub get
-flutter build web --release --dart-define=API_URL=https://pamodzi-tenant.vercel.app
+flutter build web --release --dart-define=API_URL=https://pamodzi-pms.vercel.app
