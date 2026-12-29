@@ -2,8 +2,5 @@
   "framework": null,
   "installCommand": "",
   "buildCommand": "bash scripts/vercel-build.sh",
-  "outputDirectory": "build/web",
-  "rewrites": [
-    { "source": "/api/tenant/:path*", "destination": "https://pamodzi-pms.vercel.app/api/tenant/:path*" }
-  ]
+  "outputDirectory": "build/web"
 }

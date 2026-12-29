@@ -29,15 +29,24 @@ class AlertsTab extends StatelessWidget {
         TextButton(onPressed: alerts.load, child: const Text('Retry')),
       ],
       if (items == null && alerts.error == null)
-        const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator(semanticsLabel: 'Loading'))),
-      if (items != null && items.isEmpty) const EmptyState(Icons.notifications_off, 'You have no notifications yet.'),
+        const Padding(
+            padding: EdgeInsets.all(32),
+            child: Center(
+                child: CircularProgressIndicator(semanticsLabel: 'Loading'))),
+      if (items != null && items.isEmpty)
+        const EmptyState(
+            Icons.notifications_off, 'You have no notifications yet.'),
       for (final item in items ?? const <TenantNotification>[])
         RowCard(
-          icon: item.isRead ? Icons.notifications_none : Icons.notifications_active,
+          icon: item.isRead
+              ? Icons.notifications_none
+              : Icons.notifications_active,
           tone: item.isRead ? Tone.neutral : Tone.success,
           title: item.title,
           subtitle: '${item.message}\n${item.createdAt.split('T').first}',
-          badge: item.isRead ? null : const StatusBadge('New · tap to mark read', Tone.success),
+          badge: item.isRead
+              ? null
+              : const StatusBadge('New · tap to mark read', Tone.success),
           onTap: () => markRead(context, item),
         ),
     ]);
@@ -45,39 +54,72 @@ class AlertsTab extends StatelessWidget {
 }
 
 class ProfileTab extends StatelessWidget {
-  const ProfileTab({super.key, required this.account, required this.tenancy, required this.onConnections, required this.onSignOut, required this.onSettings});
+  const ProfileTab(
+      {super.key,
+      required this.account,
+      required this.tenancy,
+      required this.onConnections,
+      required this.onSwitchTenancy,
+      required this.onSignOut,
+      required this.onSettings});
   final Profile account;
   final Tenancy tenancy;
-  final VoidCallback onConnections, onSignOut, onSettings;
+  final VoidCallback onConnections, onSwitchTenancy, onSignOut, onSettings;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final initials = account.name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).take(2).map((w) => w[0].toUpperCase()).join();
+    final initials = account.name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .take(2)
+        .map((w) => w[0].toUpperCase())
+        .join();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Center(
         child: CircleAvatar(
           radius: 38,
           backgroundColor: theme.colorScheme.primary,
-          child: Text(initials, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: theme.colorScheme.onPrimary)),
+          child: Text(initials,
+              style: TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w800,
+                  color: theme.colorScheme.onPrimary)),
         ),
       ),
       const SizedBox(height: 10),
-      Text(account.name, textAlign: TextAlign.center, style: theme.textTheme.titleLarge),
-      Text('${tenancy.tenant.unit} · ${tenancy.tenant.property}', textAlign: TextAlign.center),
+      Text(account.name,
+          textAlign: TextAlign.center, style: theme.textTheme.titleLarge),
+      Text('${tenancy.tenant.unit} · ${tenancy.tenant.property}',
+          textAlign: TextAlign.center),
       const SectionTitle('Account'),
       DetailCard([('Email', account.email), ('Phone', account.phone)]),
-      RowCard(icon: Icons.manage_accounts_outlined, title: 'Edit account and password', onTap: onSettings),
+      RowCard(
+          icon: Icons.manage_accounts_outlined,
+          title: 'Edit account and password',
+          onTap: onSettings),
       const SectionTitle('Tenancy'),
       RowCard(
         icon: Icons.description_outlined,
         title: 'My lease and documents',
-        onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => LeaseScreen(data: tenancy))),
+        onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+                builder: (_) => LeaseScreen(data: tenancy))),
       ),
-      RowCard(icon: Icons.link, title: 'My landlords / add a code', onTap: onConnections),
+      RowCard(
+          icon: Icons.swap_horiz,
+          title: 'Change landlord',
+          onTap: onSwitchTenancy),
+      RowCard(
+          icon: Icons.link,
+          title: 'My landlords / add a code',
+          onTap: onConnections),
       const SizedBox(height: 8),
       OutlinedButton.icon(
-        style: OutlinedButton.styleFrom(foregroundColor: theme.colorScheme.error),
+        style:
+            OutlinedButton.styleFrom(foregroundColor: theme.colorScheme.error),
         onPressed: onSignOut,
         icon: const Icon(Icons.logout),
         label: const Text('Sign out'),
@@ -87,7 +129,8 @@ class ProfileTab extends StatelessWidget {
 }
 
 class AccountSettingsScreen extends StatefulWidget {
-  const AccountSettingsScreen({super.key, required this.repo, required this.profile});
+  const AccountSettingsScreen(
+      {super.key, required this.repo, required this.profile});
   final TenantRepository repo;
   final Profile profile;
   @override
@@ -106,7 +149,11 @@ class _AccountSettingsState extends State<AccountSettingsScreen> {
 
   @override
   void dispose() {
-    name.dispose(); email.dispose(); phone.dispose(); currentPassword.dispose(); newPassword.dispose();
+    name.dispose();
+    email.dispose();
+    phone.dispose();
+    currentPassword.dispose();
+    newPassword.dispose();
     super.dispose();
   }
 
@@ -114,17 +161,22 @@ class _AccountSettingsState extends State<AccountSettingsScreen> {
     if (!form.currentState!.validate() || busy) return;
     setState(() => busy = true);
     try {
-      final needsVerification = await widget.repo.updateProfile(name: name.text.trim(), email: email.text.trim(), phone: phone.text.trim());
+      final needsVerification = await widget.repo.updateProfile(
+          name: name.text.trim(),
+          email: email.text.trim(),
+          phone: phone.text.trim());
       if (mounted && needsVerification) {
         setState(() => pendingEmailVerification = true);
-        say(context, 'Profile saved. Verify the new email address to complete the change.');
+        say(context,
+            'Profile saved. Verify the new email address to complete the change.');
       } else if (mounted) {
         say(context, 'Profile saved.');
         Navigator.pop(context, true);
       }
     } catch (e) {
       if (mounted) {
-        if (email.text.trim() != widget.profile.email) setState(() => pendingEmailVerification = true);
+        if (email.text.trim() != widget.profile.email)
+          setState(() => pendingEmailVerification = true);
         say(context, '$e');
       }
     } finally {
@@ -137,7 +189,8 @@ class _AccountSettingsState extends State<AccountSettingsScreen> {
     setState(() => busy = true);
     try {
       await widget.repo.resendEmailVerification();
-      if (mounted) say(context, 'Verification link sent to the new email address.');
+      if (mounted)
+        say(context, 'Verification link sent to the new email address.');
     } catch (e) {
       if (mounted) say(context, '$e');
     } finally {
@@ -147,13 +200,15 @@ class _AccountSettingsState extends State<AccountSettingsScreen> {
 
   Future<void> savePassword() async {
     if (currentPassword.text.isEmpty || newPassword.text.length < 8 || busy) {
-      say(context, 'Enter your current password and a new password of at least 8 characters.');
+      say(context,
+          'Enter your current password and a new password of at least 8 characters.');
       return;
     }
     setState(() => busy = true);
     try {
       await widget.repo.changePassword(currentPassword.text, newPassword.text);
-      currentPassword.clear(); newPassword.clear();
+      currentPassword.clear();
+      newPassword.clear();
       if (mounted) say(context, 'Password changed.');
     } catch (e) {
       if (mounted) say(context, '$e');
@@ -167,23 +222,51 @@ class _AccountSettingsState extends State<AccountSettingsScreen> {
         appBar: AppBar(title: const Text('Account settings')),
         body: ListView(padding: const EdgeInsets.all(16), children: [
           const SectionTitle('Profile'),
-          Form(key: form, child: Column(children: [
-            TextFormField(controller: name, decoration: const InputDecoration(labelText: 'Full name'), validator: (v) => (v ?? '').trim().length < 2 ? 'Enter your name' : null),
-            const SizedBox(height: 12),
-            TextFormField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Email'), validator: (v) => (v ?? '').contains('@') ? null : 'Enter a valid email'),
-            const SizedBox(height: 12),
-            TextFormField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone')),
-          ])),
+          Form(
+              key: form,
+              child: Column(children: [
+                TextFormField(
+                    controller: name,
+                    decoration: const InputDecoration(labelText: 'Full name'),
+                    validator: (v) =>
+                        (v ?? '').trim().length < 2 ? 'Enter your name' : null),
+                const SizedBox(height: 12),
+                TextFormField(
+                    controller: email,
+                    keyboardType: TextInputType.emailAddress,
+                    decoration: const InputDecoration(labelText: 'Email'),
+                    validator: (v) =>
+                        (v ?? '').contains('@') ? null : 'Enter a valid email'),
+                const SizedBox(height: 12),
+                TextFormField(
+                    controller: phone,
+                    keyboardType: TextInputType.phone,
+                    decoration: const InputDecoration(labelText: 'Phone')),
+              ])),
           const SizedBox(height: 12),
-          FilledButton(onPressed: busy ? null : saveProfile, child: const Text('Save profile')),
-          if (pendingEmailVerification) TextButton(onPressed: busy ? null : resendVerification, child: const Text('Resend email verification')),
+          FilledButton(
+              onPressed: busy ? null : saveProfile,
+              child: const Text('Save profile')),
+          if (pendingEmailVerification)
+            TextButton(
+                onPressed: busy ? null : resendVerification,
+                child: const Text('Resend email verification')),
           const SizedBox(height: 16),
           const SectionTitle('Change password'),
-          TextField(controller: currentPassword, obscureText: true, decoration: const InputDecoration(labelText: 'Current password')),
+          TextField(
+              controller: currentPassword,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'Current password')),
           const SizedBox(height: 12),
-          TextField(controller: newPassword, obscureText: true, decoration: const InputDecoration(labelText: 'New password (8 or more characters)')),
+          TextField(
+              controller: newPassword,
+              obscureText: true,
+              decoration: const InputDecoration(
+                  labelText: 'New password (8 or more characters)')),
           const SizedBox(height: 12),
-          FilledButton(onPressed: busy ? null : savePassword, child: const Text('Change password')),
+          FilledButton(
+              onPressed: busy ? null : savePassword,
+              child: const Text('Change password')),
         ]),
       );
 }

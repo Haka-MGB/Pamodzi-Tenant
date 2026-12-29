@@ -15,27 +15,80 @@ import 'widget_test.dart' show MemoryStore;
 final profile = {
   'account': {'name': 'Test Tenant', 'email': 't@x.co', 'phone': '0970000000'},
   'links': [
-    {'id': 'l1', 'status': 'approved', 'landlord': 'Test Landlord', 'unit': 'A3', 'property': 'Test Estate'}
+    {
+      'id': 'l1',
+      'status': 'approved',
+      'landlord': 'Test Landlord',
+      'unit': 'A3',
+      'property': 'Test Estate'
+    }
   ],
 };
 final tenancy = {
   'readOnly': false,
-  'tenant': {'name': 'Test Tenant', 'unit': 'A3', 'property': 'Test Estate', 'rent': 2200, 'leaseStart': '2026-01-01', 'leaseEnd': '2026-12-31'},
+  'tenant': {
+    'name': 'Test Tenant',
+    'unit': 'A3',
+    'property': 'Test Estate',
+    'rent': 2200,
+    'leaseStart': '2026-01-01',
+    'leaseEnd': '2026-12-31'
+  },
   'summary': {
-    'period': 'December 2026', 'confirmed': 0, 'pending': 200, 'remaining': 2200, 'arrearsTotal': 2420, 'lateFeesTotal': 220,
-    'arrears': [{'period': 'November 2026', 'amount': 2200, 'dueDate': '2026-11-01', 'lateFee': 220}],
+    'period': 'December 2026',
+    'confirmed': 0,
+    'pending': 200,
+    'remaining': 2200,
+    'arrearsTotal': 2420,
+    'lateFeesTotal': 220,
+    'arrears': [
+      {
+        'period': 'November 2026',
+        'amount': 2200,
+        'dueDate': '2026-11-01',
+        'lateFee': 220
+      }
+    ],
   },
   'payments': [
-    {'id': 'p1', 'amount': 2200, 'method': 'Airtel Money', 'ref': 'R1', 'status': 'paid', 'date': '2026-10-02', 'period': 'October 2026'},
-    {'id': 'p2', 'amount': 200, 'method': 'Cash', 'ref': 'R2', 'status': 'pending', 'date': '2026-12-02', 'period': 'December 2026'},
+    {
+      'id': 'p1',
+      'amount': 2200,
+      'method': 'Airtel Money',
+      'ref': 'R1',
+      'status': 'paid',
+      'date': '2026-10-02',
+      'period': 'October 2026'
+    },
+    {
+      'id': 'p2',
+      'amount': 200,
+      'method': 'Cash',
+      'ref': 'R2',
+      'status': 'pending',
+      'date': '2026-12-02',
+      'period': 'December 2026'
+    },
   ],
   'issues': [
-    {'id': 'i1', 'title': 'Kitchen tap leaking at the base of the sink', 'category': 'Plumbing', 'priority': 'high', 'status': 'open', 'date': '2026-12-20'}
+    {
+      'id': 'i1',
+      'title': 'Kitchen tap leaking at the base of the sink',
+      'category': 'Plumbing',
+      'priority': 'high',
+      'status': 'open',
+      'date': '2026-12-20'
+    }
   ],
 };
 final alerts = {
   'notifications': [
-    {'id': 'n1', 'title': 'Payment confirmed', 'message': 'October rent confirmed.', 'created_at': '2026-10-03T08:00:00Z'}
+    {
+      'id': 'n1',
+      'title': 'Payment confirmed',
+      'message': 'October rent confirmed.',
+      'created_at': '2026-10-03T08:00:00Z'
+    }
   ],
 };
 
@@ -51,16 +104,21 @@ PamodziApp app() {
                 : tenancy;
     return http.Response(jsonEncode(body), 200);
   });
-  return PamodziApp(repo: TenantRepository(ApiService(baseUrl: 'https://test', client: client), MemoryStore()..value = 'token'));
+  return PamodziApp(
+      repo: TenantRepository(
+          ApiService(baseUrl: 'https://test', client: client),
+          MemoryStore()..value = 'token'));
 }
 
 Future<void> tab(WidgetTester tester, String label) async {
-  await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text(label)));
+  await tester.tap(find.descendant(
+      of: find.byType(NavigationBar), matching: find.text(label)));
   await tester.pumpAndSettle();
 }
 
 Future<void> show(WidgetTester tester, Finder finder) async {
-  await tester.scrollUntilVisible(finder, 200, scrollable: find.byType(Scrollable).first);
+  await tester.scrollUntilVisible(finder, 200,
+      scrollable: find.byType(Scrollable).first);
   await tester.pumpAndSettle();
 }
 
@@ -74,7 +132,12 @@ void main() {
   // A layout overflow fails these tests.
   for (final (name, size, scale, mode) in [
     ('a normal phone', const Size(390, 844), 1.0, Brightness.light),
-    ('a small phone with large text in dark mode', const Size(320, 640), 1.5, Brightness.dark),
+    (
+      'a small phone with large text in dark mode',
+      const Size(320, 640),
+      1.5,
+      Brightness.dark
+    ),
   ]) {
     testWidgets('every tab opens on $name', (tester) async {
       tester.view.physicalSize = size;
@@ -87,7 +150,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Test Tenant'), findsOneWidget);
       await show(tester, find.text('Quick actions'.toUpperCase()));
-      for (final label in ['Payments', 'Repairs', 'Alerts', 'Profile']) {
+      for (final label in ['Payments', 'Maintenance', 'Profile']) {
         await tab(tester, label);
         expect(tester.takeException(), isNull);
       }
@@ -121,7 +184,10 @@ void main() {
     await show(tester, find.text('Submit a payment'));
     await tester.tap(find.text('Submit a payment'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.widgetWithText(TextFormField, 'Transaction ID (optional for cash)'), 'TX12345');
+    await tester.enterText(
+        find.widgetWithText(
+            TextFormField, 'Transaction ID (optional for cash)'),
+        'TX12345');
     await show(tester, find.text('Submit for confirmation'));
     await tester.tap(find.text('Submit for confirmation'));
     await tester.pumpAndSettle();
@@ -138,7 +204,12 @@ void main() {
     final bare = {
       'readOnly': false,
       'tenant': {'name': 'T', 'unit': 'U', 'property': 'P', 'rent': 100},
-      'summary': {'period': 'December 2026', 'remaining': 100, 'confirmed': 0, 'pending': 40},
+      'summary': {
+        'period': 'December 2026',
+        'remaining': 100,
+        'confirmed': 0,
+        'pending': 40
+      },
     };
     final parsed = Tenancy.fromJson(bare);
     expect(parsed.payments, isEmpty);
@@ -161,7 +232,8 @@ void main() {
     expect(withInvoices.summary!.availableToSubmit, 0);
   });
 
-  testWidgets('invoice list, detail and pay-form destination are reachable', (tester) async {
+  testWidgets('invoice list, detail and pay-form destination are reachable',
+      (tester) async {
     await tester.pumpWidget(invoiceApp());
     await tester.pumpAndSettle();
     await tab(tester, 'Payments');
@@ -170,33 +242,43 @@ void main() {
     expect(find.text('November 2026'), findsOneWidget); // overdue invoice row
     await tester.tap(find.text('December 2026'));
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(AppBar, 'Invoice · December 2026'), findsOneWidget);
+    expect(
+        find.widgetWithText(AppBar, 'Invoice · December 2026'), findsOneWidget);
     expect(find.text('Monthly rent'), findsOneWidget);
     expect(find.text('Water'), findsOneWidget);
     // The destination section lives below the fold in the detail ListView, so scroll to it.
     await show(tester, find.text('Submit payment · K 2,200.00'));
     await tester.pumpAndSettle();
-    expect(find.byWidgetPredicate((w) => w is SelectableText && w.data == '0971112223'), findsOneWidget);
+    expect(
+        find.byWidgetPredicate(
+            (w) => w is SelectableText && w.data == '0971112223'),
+        findsOneWidget);
     expect(find.text('Use your unit number as reference.'), findsOneWidget);
     expect(find.textContaining('collected automatically'), findsOneWidget);
     await tester.tap(find.text('Submit payment · K 2,200.00'));
     await tester.pumpAndSettle();
     // The pay form also renders the destination (the detail route behind it is now offstage).
-    expect(find.byWidgetPredicate((w) => w is SelectableText && w.data == '0971112223'), findsOneWidget);
+    expect(
+        find.byWidgetPredicate(
+            (w) => w is SelectableText && w.data == '0971112223'),
+        findsOneWidget);
     expect(find.text('Use your unit number as reference.'), findsOneWidget);
     // Only the destination matching the chosen method is rendered; the automated
     // collection notice is correctly absent from the manual payment form.
     expect(find.textContaining('collected automatically'), findsNothing);
   });
 
-  testWidgets('a balance fully covered by pending submissions does not reopen the pay form', (tester) async {
+  testWidgets(
+      'a balance fully covered by pending submissions does not reopen the pay form',
+      (tester) async {
     await tester.pumpWidget(invoiceApp());
     await tester.pumpAndSettle();
     await show(tester, find.text('Submit payment'));
     await tester.tap(find.text('Submit payment'));
     await tester.pumpAndSettle();
     expect(find.text('Submit a payment'), findsNothing); // form never opened
-    expect(find.text('Awaiting payment'), findsNothing); // and we landed on the payments tab, not invoices
+    expect(find.text('Awaiting payment'),
+        findsNothing); // and we landed on the payments tab, not invoices
   });
 }
 
@@ -212,19 +294,57 @@ final invoiceTenancy = {
   },
   'invoices': [
     {
-      'id': 'iv1', 'period': 'December 2026', 'status': 'pending', 'issueDate': '2026-12-01', 'dueDate': '2026-12-05',
-      'totalAmount': 2200, 'confirmedAmount': 0, 'pendingAmount': 0, 'remainingAmount': 2200, 'notes': 'Water included',
+      'id': 'iv1',
+      'period': 'December 2026',
+      'status': 'pending',
+      'issueDate': '2026-12-01',
+      'dueDate': '2026-12-05',
+      'totalAmount': 2200,
+      'confirmedAmount': 0,
+      'pendingAmount': 0,
+      'remainingAmount': 2200,
+      'notes': 'Water included',
       'items': [
         {'description': 'Monthly rent', 'amount': 2000},
         {'description': 'Water', 'amount': 200},
       ],
     },
-    {'id': 'iv2', 'period': 'November 2026', 'status': 'overdue', 'totalAmount': 2200, 'confirmedAmount': 0, 'pendingAmount': 0, 'remainingAmount': 2200, 'items': []},
-    {'id': 'iv3', 'period': 'October 2026', 'status': 'paid', 'totalAmount': 2200, 'confirmedAmount': 2200, 'pendingAmount': 0, 'remainingAmount': 0, 'items': []},
+    {
+      'id': 'iv2',
+      'period': 'November 2026',
+      'status': 'overdue',
+      'totalAmount': 2200,
+      'confirmedAmount': 0,
+      'pendingAmount': 0,
+      'remainingAmount': 2200,
+      'items': []
+    },
+    {
+      'id': 'iv3',
+      'period': 'October 2026',
+      'status': 'paid',
+      'totalAmount': 2200,
+      'confirmedAmount': 2200,
+      'pendingAmount': 0,
+      'remainingAmount': 0,
+      'items': []
+    },
   ],
   'paymentDestinations': [
-    {'type': 'manual', 'provider': 'Airtel Money', 'accountNumber': '0971112223', 'accountName': 'Test Landlord', 'instructions': 'Use your unit number as reference.'},
-    {'type': 'automated', 'provider': 'Auto Collect', 'accountNumber': '', 'accountName': '', 'instructions': ''},
+    {
+      'type': 'manual',
+      'provider': 'Airtel Money',
+      'accountNumber': '0971112223',
+      'accountName': 'Test Landlord',
+      'instructions': 'Use your unit number as reference.'
+    },
+    {
+      'type': 'automated',
+      'provider': 'Auto Collect',
+      'accountNumber': '',
+      'accountName': '',
+      'instructions': ''
+    },
   ],
 };
 
@@ -240,5 +360,8 @@ PamodziApp invoiceApp() {
                 : invoiceTenancy;
     return http.Response(jsonEncode(body), 200);
   });
-  return PamodziApp(repo: TenantRepository(ApiService(baseUrl: 'https://test', client: client), MemoryStore()..value = 'token'));
+  return PamodziApp(
+      repo: TenantRepository(
+          ApiService(baseUrl: 'https://test', client: client),
+          MemoryStore()..value = 'token'));
 }
