@@ -53,7 +53,7 @@ class ApiService {
   }
 
   Uri _uri(String path) {
-    if (kIsWeb && Uri.base.host == 'pamodzi-tenant.vercel.app') {
+    if (kIsWeb) {
       return Uri.parse('/api/tenant$path');
     }
     return Uri.parse('$baseUrl/api/tenant$path');
