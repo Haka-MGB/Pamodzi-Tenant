@@ -1,6 +1,5 @@
 {
-  "framework": null,
-  "installCommand": "",
-  "buildCommand": "bash scripts/vercel-build.sh",
-  "outputDirectory": "build/web"
+  "framework": "nextjs",
+  "installCommand": "npm install",
+  "buildCommand": "bash scripts/vercel-build.sh"
 }

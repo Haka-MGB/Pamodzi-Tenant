@@ -1,5 +1,6 @@
 plugins {
     id("com.android.application")
+    id("org.jetbrains.kotlin.plugin.compose")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
@@ -19,7 +20,7 @@ android {
         applicationId = "com.example.pamodzi_tenant"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        minSdk = 24
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
@@ -27,6 +28,12 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        buildConfigField("String", "CLERK_PUBLISHABLE_KEY", "\"pk_test_cHJlY2lzZS1yYW0tNjk0MC5jbGVyay5hY2NvdW50cy5kZXYk\"")
+    }
+
+    buildFeatures {
+        buildConfig = true
+        compose = true
     }
 
     buildTypes {
@@ -34,6 +41,14 @@ android {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("debug")
+        }
+
+        dependencies {
+            implementation(platform("androidx.compose:compose-bom:2026.06.01"))
+            implementation("androidx.activity:activity-compose:1.13.0")
+            implementation("androidx.compose.material3:material3:1.4.0")
+            implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.10.0")
+            implementation("com.clerk:clerk-android-ui:1.5.3")
         }
     }
 }

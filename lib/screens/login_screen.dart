@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../viewmodels/session_viewmodel.dart';
 import '../widgets/common.dart';
 import 'register_screen.dart';
@@ -83,6 +85,8 @@ class _LoginState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final s = widget.session;
+    final clerkOnAndroid = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+    final clerkOnWeb = kIsWeb;
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -115,6 +119,25 @@ class _LoginState extends State<LoginScreen> {
                   const Text(
                       'Access your rent, receipts and maintenance requests.'),
                   const SizedBox(height: 20),
+                  if (clerkOnAndroid || clerkOnWeb) ...[
+                    if (s.message != null)
+                      Notice(s.message!, tone: Tone.danger),
+                    SubmitButton(
+                        busy: s.busy,
+                        label: 'Continue with Clerk',
+                        onPressed: clerkOnWeb
+                            ? () => launchUrl(Uri.parse('/sign-in'),
+                                mode: LaunchMode.platformDefault)
+                            : () => s.signInWithClerk()),
+                    const SizedBox(height: 12),
+                    Text(
+                      clerkOnWeb
+                          ? 'Web sign-in is managed by Clerk.'
+                          : 'Android sign-in is managed by Clerk.',
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 12),
+                  ] else ...[
                   if (s.message != null)
                     Notice(s.message!,
                         tone: s.checkEmail ? Tone.info : Tone.danger),
@@ -170,6 +193,7 @@ class _LoginState extends State<LoginScreen> {
                                 builder: (_) => RegisterScreen(session: s))),
                     child: const Text('New here? Create an account'),
                   ),
+                  ],
                 ]),
           ),
         ),

@@ -7,6 +7,10 @@ key.properties
 *.iml
 .flutter-plugins-dependencies
 android/local.properties
+.next/
+node_modules/
+public/*
+!public/.gitkeep
 windows/
 macos/
 linux/

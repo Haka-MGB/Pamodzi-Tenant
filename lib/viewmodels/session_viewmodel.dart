@@ -22,6 +22,8 @@ class SessionViewModel extends ChangeNotifier {
 
   Future<void> signIn(String email, String password) => _run(() => repo.login(email, password));
 
+  Future<void> signInWithClerk() => _run(() => repo.loginWithClerk());
+
   Future<void> register({required String name, required String email, required String phone, required String password}) =>
       _run(() => repo.register(name: name, email: email, phone: phone, password: password));
 

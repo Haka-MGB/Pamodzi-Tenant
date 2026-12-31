@@ -14,8 +14,12 @@ const sign = (v: string) => crypto.createHmac('sha256', getSessionSecret()).upda
 const version = (hash: string) => sign(`v.${hash}`).slice(0, 16)
 
 // Three parts starting "tn", so landlord session checks always reject it.
-export function createTenantToken(accountId: string, hash: string) {
-  const body = Buffer.from(JSON.stringify({ accountId, v: version(hash), exp: Math.floor(Date.now() / 1000) + TTL })).toString('base64url')
+export function createTenantToken(accountId: string, hash: string | null, clerkUserId?: string) {
+  const body = Buffer.from(JSON.stringify({
+    accountId,
+    v: version(hash ?? clerkUserId ?? ''),
+    exp: Math.floor(Date.now() / 1000) + TTL,
+  })).toString('base64url')
   return `tn.${body}.${sign(`tn.${body}`)}`
 }
 
@@ -28,8 +32,8 @@ export async function requireAccount(request: NextRequest) {
   const p = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'))
   if (p.exp < Date.now() / 1000) return null
   const s = await db()
-  const { data: a } = await s.from('tenant_accounts').select('id, name, email, phone, password_hash').eq('id', p.accountId).maybeSingle()
-  return a && version(a.password_hash) === p.v ? a : null
+  const { data: a } = await s.from('tenant_accounts').select('id, name, email, phone, password_hash, clerk_user_id').eq('id', p.accountId).maybeSingle()
+  return a && version(a.password_hash ?? a.clerk_user_id ?? '') === p.v ? a : null
 }
 
 // A link is only usable by its own account, and only after approval.
