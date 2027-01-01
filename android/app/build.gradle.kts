@@ -28,7 +28,6 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-        buildConfigField("String", "CLERK_PUBLISHABLE_KEY", "\"pk_test_cHJlY2lzZS1yYW0tNjk0MC5jbGVyay5hY2NvdW50cy5kZXYk\"")
     }
 
     buildFeatures {
@@ -43,13 +42,6 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
 
-        dependencies {
-            implementation(platform("androidx.compose:compose-bom:2026.06.01"))
-            implementation("androidx.activity:activity-compose:1.13.0")
-            implementation("androidx.compose.material3:material3:1.4.0")
-            implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.10.0")
-            implementation("com.clerk:clerk-android-ui:1.5.3")
-        }
     }
 }
 

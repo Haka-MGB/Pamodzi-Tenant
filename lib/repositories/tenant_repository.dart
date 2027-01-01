@@ -4,15 +4,12 @@ import 'package:flutter/foundation.dart';
 
 import '../models/models.dart';
 import '../services/api_service.dart';
-import '../services/clerk_auth_service.dart';
 import '../services/token_store.dart';
 
 class TenantRepository {
-  TenantRepository(this.api, this.store, {ClerkAuthService? clerk})
-      : clerk = clerk ?? ClerkAuthService();
+  TenantRepository(this.api, this.store);
   final ApiService api;
   final TokenStore store;
-  final ClerkAuthService clerk;
 
   Future<bool> restore() async {
     if (kIsWeb) {
@@ -30,20 +27,6 @@ class TenantRepository {
       return false;
     }
     return (api.token = await store.read()) != null;
-  }
-
-  Future<bool> loginWithClerk() async {
-    final clerkToken = await clerk.signIn();
-    if (clerkToken == null || clerkToken.isEmpty) {
-      throw ApiException('Clerk sign-in did not complete.');
-    }
-    return loginWithClerkToken(clerkToken);
-  }
-
-  Future<bool> loginWithClerkToken(String clerkToken) async {
-    final res = await api.post('/clerk/exchange', {'clerkToken': clerkToken});
-    await _saveToken(res['token'] as String);
-    return true;
   }
 
   Future<bool> login(String email, String password) =>
@@ -78,7 +61,6 @@ class TenantRepository {
   Future<void> logout() async {
     api.token = null;
     await store.clear();
-    await clerk.signOut();
   }
 
   Future<Profile> loadProfile() async => Profile.fromJson(await api.get('/me'));

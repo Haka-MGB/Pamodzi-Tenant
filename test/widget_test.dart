@@ -191,7 +191,7 @@ void main() {
   testWidgets('starts at sign in', (tester) async {
     await tester.pumpWidget(PamodziApp(repo: repo(200, {}, MemoryStore())));
     await tester.pumpAndSettle();
-    expect(find.text('Continue with Clerk'), findsOneWidget);
-    expect(find.text('Android sign-in is managed by Clerk.'), findsOneWidget);
+    expect(find.text('Sign in'), findsOneWidget);
+    expect(find.text('New here? Create an account'), findsOneWidget);
   });
 }

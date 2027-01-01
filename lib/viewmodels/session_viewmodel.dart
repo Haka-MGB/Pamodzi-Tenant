@@ -3,7 +3,8 @@ import '../repositories/tenant_repository.dart';
 
 class SessionViewModel extends ChangeNotifier {
   SessionViewModel(this.repo) {
-    repo.api.onUnauthorized = () => signOut('Your session ended. Please sign in again.');
+    repo.api.onUnauthorized =
+        () => signOut('Your session ended. Please sign in again.');
   }
   final TenantRepository repo;
   bool? signedIn;
@@ -20,12 +21,16 @@ class SessionViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> signIn(String email, String password) => _run(() => repo.login(email, password));
+  Future<void> signIn(String email, String password) =>
+      _run(() => repo.login(email, password));
 
-  Future<void> signInWithClerk() => _run(() => repo.loginWithClerk());
-
-  Future<void> register({required String name, required String email, required String phone, required String password}) =>
-      _run(() => repo.register(name: name, email: email, phone: phone, password: password));
+  Future<void> register(
+          {required String name,
+          required String email,
+          required String phone,
+          required String password}) =>
+      _run(() => repo.register(
+          name: name, email: email, phone: phone, password: password));
 
   Future<void> _run(Future<bool> Function() request) async {
     if (busy) return;
@@ -38,7 +43,8 @@ class SessionViewModel extends ChangeNotifier {
         signedIn = true;
       } else {
         checkEmail = true;
-        message = 'Check your email and open the verification link, then sign in.';
+        message =
+            'Check your email and open the verification link, then sign in.';
       }
     } catch (e) {
       message = '$e';
