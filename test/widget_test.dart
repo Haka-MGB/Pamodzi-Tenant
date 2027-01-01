@@ -59,7 +59,7 @@ void main() {
     final body = {'account': {'name': 'T', 'email': 't@x.co', 'phone': ''}, 'links': []};
     await tester.pumpWidget(PamodziApp(repo: repo(200, body, MemoryStore()..value = 'token')));
     await tester.pumpAndSettle();
-    expect(find.text('Ask to connect'), findsOneWidget);
+    expect(find.textContaining('general landlord code'), findsOneWidget);
   });
 
   testWidgets('starts at sign in', (tester) async {
