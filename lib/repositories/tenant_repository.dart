@@ -70,6 +70,8 @@ class TenantRepository {
   Future<void> connect(String code, String unitId) =>
       api.post('/connect', {'code': code, 'unitId': unitId});
 
+  Future<void> acceptInvitation(String token) => api.post('/invitation', {'token': token});
+
   Future<Tenancy> loadTenancy(String linkId) async => Tenancy.fromJson(await api.get('/links/$linkId'));
 
   Future<String> submitPayment(String linkId, {required double amount, required String method, required String period, required String transactionId}) async {
