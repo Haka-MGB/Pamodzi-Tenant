@@ -54,7 +54,7 @@ class ApiService {
 
   Uri _uri(String path) {
     if (kIsWeb) {
-      return Uri.parse('/api/tenant$path');
+      return Uri.parse('$baseUrl/api/tenant$path');
     }
     return Uri.parse('$baseUrl/api/tenant$path');
   }
@@ -116,9 +116,9 @@ class ApiService {
   Future<Map<String, dynamic>> _sendApp(String path) async {
     _checkBaseUrl();
     try {
-      final response = await _client
-          .get(Uri.parse(path), headers: const {'Accept': 'application/json'})
-          .timeout(const Duration(seconds: 20));
+      final response = await _client.get(Uri.parse(path), headers: const {
+        'Accept': 'application/json'
+      }).timeout(const Duration(seconds: 20));
       return _decode(response, path);
     } catch (e) {
       if (e is ApiException) rethrow;
