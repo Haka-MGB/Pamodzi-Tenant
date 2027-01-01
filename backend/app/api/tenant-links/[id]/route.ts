@@ -10,6 +10,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   const id = (await params).id
   const s = await db()
   const now = new Date().toISOString()
+  const { data: requestRow } = await s.from('tenant_links').select('tenant_id, request_type').eq('id', id).eq('owner_id', userId).maybeSingle()
+  if (!requestRow) return fail('Connection request not found.', 404)
 
   let change: Record<string, string>
   let from = 'pending'
