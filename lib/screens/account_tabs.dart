@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/models.dart';
 import '../repositories/tenant_repository.dart';
 import '../viewmodels/loaders.dart';
+import '../viewmodels/preferences.dart';
 import '../widgets/common.dart';
 import 'lease_screen.dart';
 
@@ -53,6 +54,9 @@ class AlertsTab extends StatelessWidget {
   }
 }
 
+/// Which field the account screen opens on.
+enum SettingsField { email, phone, password }
+
 class ProfileTab extends StatelessWidget {
   const ProfileTab(
       {super.key,
@@ -64,11 +68,22 @@ class ProfileTab extends StatelessWidget {
       required this.onSettings});
   final Profile account;
   final Tenancy tenancy;
-  final VoidCallback onConnections, onSwitchTenancy, onSignOut, onSettings;
+  final VoidCallback onConnections, onSwitchTenancy, onSignOut;
+  final ValueChanged<SettingsField> onSettings;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final preferences = PreferencesScope.of(context);
+    final lease = tenancy.readOnly
+        ? null
+        : leaseState(tenancy.tenant.leaseEnd, DateTime.now());
+    const themes = {
+      'Phone setting': ThemeMode.system,
+      'Light': ThemeMode.light,
+      'Dark': ThemeMode.dark,
+    };
+    String shown(String value) => value.isEmpty ? 'Not recorded' : value;
     final initials = account.name
         .trim()
         .split(RegExp(r'\s+'))
@@ -94,15 +109,34 @@ class ProfileTab extends StatelessWidget {
       Text('${tenancy.tenant.unit} · ${tenancy.tenant.property}',
           textAlign: TextAlign.center),
       const SectionTitle('Account'),
-      DetailCard([('Email', account.email), ('Phone', account.phone)]),
       RowCard(
-          icon: Icons.manage_accounts_outlined,
-          title: 'Edit account and password',
-          onTap: onSettings),
+          icon: Icons.mail_outline,
+          title: 'Email address',
+          subtitle: shown(account.email),
+          onTap: () => onSettings(SettingsField.email)),
+      RowCard(
+          icon: Icons.phone_outlined,
+          tone: Tone.info,
+          title: 'Phone number',
+          subtitle: shown(account.phone),
+          onTap: () => onSettings(SettingsField.phone)),
+      RowCard(
+          icon: Icons.lock_outline,
+          tone: Tone.warning,
+          title: 'Change password',
+          onTap: () => onSettings(SettingsField.password)),
       const SectionTitle('Tenancy'),
       RowCard(
         icon: Icons.description_outlined,
         title: 'My lease and documents',
+        subtitle: tenancy.readOnly ? 'Tenancy ended' : lease?.label ?? '',
+        tone: lease == null
+            ? Tone.success
+            : lease.expired
+                ? Tone.danger
+                : lease.endsSoon
+                    ? Tone.warning
+                    : Tone.success,
         onTap: () => Navigator.push(
             context,
             MaterialPageRoute<void>(
@@ -116,6 +150,26 @@ class ProfileTab extends StatelessWidget {
           icon: Icons.link,
           title: 'My landlords / add a code',
           onTap: onConnections),
+      const SectionTitle('Appearance'),
+      FilterRow(
+        options: themes.keys.toList(),
+        selected: themes.entries
+            .firstWhere((e) => e.value == preferences.themeMode)
+            .key,
+        onSelected: (label) => preferences.setThemeMode(themes[label]!),
+      ),
+      const SectionTitle('Notifications'),
+      AppCard(
+        padding: EdgeInsets.zero,
+        child: SwitchListTile(
+          title: const Text('Unread alert count'),
+          subtitle: Text(preferences.showAlertCount
+              ? 'Shown on the bell'
+              : 'Hidden. Alerts still arrive in the list.'),
+          value: preferences.showAlertCount,
+          onChanged: preferences.setShowAlertCount,
+        ),
+      ),
       const SizedBox(height: 8),
       OutlinedButton.icon(
         style:
@@ -130,9 +184,10 @@ class ProfileTab extends StatelessWidget {
 
 class AccountSettingsScreen extends StatefulWidget {
   const AccountSettingsScreen(
-      {super.key, required this.repo, required this.profile});
+      {super.key, required this.repo, required this.profile, this.focus});
   final TenantRepository repo;
   final Profile profile;
+  final SettingsField? focus;
   @override
   State<AccountSettingsScreen> createState() => _AccountSettingsState();
 }
@@ -233,6 +288,7 @@ class _AccountSettingsState extends State<AccountSettingsScreen> {
                 const SizedBox(height: 12),
                 TextFormField(
                     controller: email,
+                    autofocus: widget.focus == SettingsField.email,
                     keyboardType: TextInputType.emailAddress,
                     decoration: const InputDecoration(labelText: 'Email'),
                     validator: (v) =>
@@ -240,6 +296,7 @@ class _AccountSettingsState extends State<AccountSettingsScreen> {
                 const SizedBox(height: 12),
                 TextFormField(
                     controller: phone,
+                    autofocus: widget.focus == SettingsField.phone,
                     keyboardType: TextInputType.phone,
                     decoration: const InputDecoration(labelText: 'Phone')),
               ])),
@@ -255,6 +312,7 @@ class _AccountSettingsState extends State<AccountSettingsScreen> {
           const SectionTitle('Change password'),
           TextField(
               controller: currentPassword,
+              autofocus: widget.focus == SettingsField.password,
               obscureText: true,
               decoration: const InputDecoration(labelText: 'Current password')),
           const SizedBox(height: 12),

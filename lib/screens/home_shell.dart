@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../viewmodels/preferences.dart';
 import '../viewmodels/session_viewmodel.dart';
 import '../models/models.dart';
 import '../viewmodels/loaders.dart';
@@ -159,8 +160,10 @@ class _HomeState extends State<HomeShell> {
                 onConnections: connections,
                 onSwitchTenancy: switchTenancy,
                 onSignOut: widget.session.signOut,
-                onSettings: () => open(AccountSettingsScreen(
-                    repo: repo, profile: widget.account.data!)),
+                onSettings: (field) => open(AccountSettingsScreen(
+                    repo: repo,
+                    profile: widget.account.data!,
+                    focus: field)),
               ),
           };
           return Scaffold(
@@ -177,7 +180,8 @@ class _HomeState extends State<HomeShell> {
                 IconButton(
                   tooltip: 'Alerts',
                   onPressed: showAlerts,
-                  icon: unread > 0
+                  icon: unread > 0 &&
+                          PreferencesScope.of(context).showAlertCount
                       ? Badge.count(
                           count: unread,
                           child: const Icon(Icons.notifications_none))

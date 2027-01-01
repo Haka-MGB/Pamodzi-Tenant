@@ -157,6 +157,25 @@ void main() {
     });
   }
 
+  test('lease status follows the end date', () {
+    final today = DateTime(2027, 1, 1);
+    expect(leaseState('2026-12-31', today)!.expired, isTrue);
+    expect(leaseState('2027-01-01', today)!.endsSoon, isTrue);
+    expect(leaseState('2027-12-31', today)!.label, 'Active · ends 2027-12-31');
+    expect(leaseState('', today), isNull);
+  });
+
+  testWidgets('dark mode can be chosen from the profile', (tester) async {
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+    await tab(tester, 'Profile');
+    await show(tester, find.widgetWithText(ChoiceChip, 'Dark'));
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Dark'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
+        ThemeMode.dark);
+  });
+
   testWidgets('payments can be filtered', (tester) async {
     await tester.pumpWidget(app());
     await tester.pumpAndSettle();

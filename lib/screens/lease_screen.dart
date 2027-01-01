@@ -21,6 +21,8 @@ class LeaseScreen extends StatelessWidget {
           ('Monthly rent', kwacha(t.rent)),
           ('Lease start', t.leaseStart),
           ('Lease end', t.leaseEnd),
+          if (!data.readOnly)
+            ('Status', leaseState(t.leaseEnd, DateTime.now())?.label ?? ''),
         ]),
         const Text('To change tenancy details, contact your landlord.'),
         const SectionTitle('Documents'),

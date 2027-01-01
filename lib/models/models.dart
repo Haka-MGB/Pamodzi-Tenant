@@ -16,6 +16,25 @@ class Tenant {
   final double rent;
 }
 
+/// The lease state on [today], worked out from its end date (YYYY-MM-DD).
+/// Returns null when no usable end date is recorded.
+({String label, bool expired, bool endsSoon})? leaseState(
+    String leaseEnd, DateTime today) {
+  final end = DateTime.tryParse(leaseEnd);
+  if (end == null) return null;
+  final days = DateTime.utc(end.year, end.month, end.day)
+      .difference(DateTime.utc(today.year, today.month, today.day))
+      .inDays;
+  final date = leaseEnd.split('T').first;
+  if (days < 0) {
+    return (label: 'Expired on $date', expired: true, endsSoon: false);
+  }
+  if (days <= 60) {
+    return (label: 'Ends soon · $date', expired: false, endsSoon: true);
+  }
+  return (label: 'Active · ends $date', expired: false, endsSoon: false);
+}
+
 class Arrear {
   Arrear.fromJson(Map<String, dynamic> j)
       : period = _str(j['period']),
