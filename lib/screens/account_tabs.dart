@@ -15,14 +15,36 @@ class _AlertsState extends State<AlertsTab> {
 
   Future<void> refresh() async => setState(() => future = widget.repo.loadNotifications());
 
-  Future<void> markRead(TenantNotification item) async {
-    if (item.isRead) return;
-    try {
-      await widget.repo.markNotificationRead(item.id);
-      await refresh();
-    } catch (e) {
-      if (mounted) say(context, '$e');
+  Future<void> openNotification(TenantNotification item) async {
+    if (!item.isRead) {
+      try {
+        await widget.repo.markNotificationRead(item.id);
+        await refresh();
+      } catch (e) {
+        if (mounted) say(context, '$e');
+      }
     }
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(item.title),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(item.message, style: Theme.of(dialogContext).textTheme.bodyLarge),
+              const SizedBox(height: 16),
+              Text('Received: ${item.createdAt}', style: Theme.of(dialogContext).textTheme.bodySmall),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Close')),
+        ],
+      ),
+    );
   }
 
   @override
@@ -42,7 +64,7 @@ class _AlertsState extends State<AlertsTab> {
                   title: Text(item.title, style: TextStyle(fontWeight: item.isRead ? FontWeight.normal : FontWeight.bold)),
                   subtitle: Text('${item.message}\n${item.createdAt}'),
                   isThreeLine: true,
-                  onTap: () => markRead(item),
+                  onTap: () => openNotification(item),
                 ),
               ),
           ]);
