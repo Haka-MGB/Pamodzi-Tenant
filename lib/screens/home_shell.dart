@@ -100,7 +100,11 @@ class _HomeState extends State<HomeShell> {
                 Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 560),
-                    child: AlertsTab(repo: widget.session.repo, alerts: alerts),
+                    child: ListenableBuilder(
+                      listenable: alerts,
+                      builder: (context, _) => AlertsTab(
+                          repo: widget.session.repo, alerts: alerts),
+                    ),
                   ),
                 ),
               ],

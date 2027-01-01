@@ -97,9 +97,10 @@ class StatusBadge extends StatelessWidget {
 
 /// A tappable or plain row inside its own card: icon, text, optional end value.
 class RowCard extends StatelessWidget {
-  const RowCard({super.key, required this.icon, required this.title, this.subtitle = '', this.tone = Tone.success, this.end, this.badge, this.onTap});
+  const RowCard({super.key, required this.icon, required this.title, this.subtitle = '', this.tone = Tone.success, this.end, this.badge, this.onTap, this.subtitleLines});
   final IconData icon;
   final String title, subtitle;
+  final int? subtitleLines;
   final Tone tone;
   final String? end;
   final Widget? badge;
@@ -121,7 +122,7 @@ class RowCard extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(title, style: theme.textTheme.titleMedium),
               if (stacked && value != null) value,
-              if (subtitle.isNotEmpty) Text(subtitle, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+              if (subtitle.isNotEmpty) Text(subtitle, maxLines: subtitleLines, overflow: subtitleLines == null ? null : TextOverflow.ellipsis, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
               if (badge != null) Padding(padding: const EdgeInsets.only(top: 6), child: badge),
             ]),
           ),

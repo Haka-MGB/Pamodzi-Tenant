@@ -11,7 +11,12 @@ class AlertsTab extends StatelessWidget {
   final TenantRepository repo;
   final Loader<List<TenantNotification>> alerts;
 
-  Future<void> markRead(BuildContext context, TenantNotification item) async {
+  Future<void> open(BuildContext context, TenantNotification item) async {
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+          builder: (_) => NotificationScreen(item: item)),
+    );
     if (item.isRead) return;
     try {
       await repo.markNotificationRead(item.id);
@@ -45,12 +50,57 @@ class AlertsTab extends StatelessWidget {
           tone: item.isRead ? Tone.neutral : Tone.success,
           title: item.title,
           subtitle: '${item.message}\n${item.createdAt.split('T').first}',
+          subtitleLines: 3,
           badge: item.isRead
               ? null
-              : const StatusBadge('New · tap to mark read', Tone.success),
-          onTap: () => markRead(context, item),
+              : const StatusBadge('New', Tone.success),
+          onTap: () => open(context, item),
         ),
     ]);
+  }
+}
+
+/// One notification shown in full.
+class NotificationScreen extends StatelessWidget {
+  const NotificationScreen({super.key, required this.item});
+  final TenantNotification item;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final sent = DateTime.tryParse(item.createdAt)?.toLocal();
+    final when = sent == null
+        ? ''
+        : '${MaterialLocalizations.of(context).formatFullDate(sent)} · '
+            '${TimeOfDay.fromDateTime(sent).format(context)}';
+    return Scaffold(
+      appBar: AppBar(title: const Text('Notification')),
+      body: SafeArea(
+        child: ListView(padding: const EdgeInsets.all(16), children: [
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: AppCard(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(item.title, style: theme.textTheme.titleLarge),
+                      if (when.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(when,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant)),
+                      ],
+                      const SizedBox(height: 16),
+                      SelectableText(item.message,
+                          style: theme.textTheme.bodyLarge),
+                    ]),
+              ),
+            ),
+          ),
+        ]),
+      ),
+    );
   }
 }
 

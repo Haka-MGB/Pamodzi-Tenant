@@ -176,6 +176,20 @@ void main() {
         ThemeMode.dark);
   });
 
+  testWidgets('a notification opens in full', (tester) async {
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Alerts'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Payment confirmed'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(AppBar, 'Notification'), findsOneWidget);
+    expect(
+        find.byWidgetPredicate((w) =>
+            w is SelectableText && w.data == 'October rent confirmed.'),
+        findsOneWidget);
+  });
+
   testWidgets('payments can be filtered', (tester) async {
     await tester.pumpWidget(app());
     await tester.pumpAndSettle();
