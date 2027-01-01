@@ -28,6 +28,22 @@ class _ConnectState extends State<ConnectScreen> {
 
   Future<void> findUnits() async {
     if (busy || !form.currentState!.validate()) return;
+    final entered = code.text.trim();
+    if (entered.length > 8) {
+      setState(() => busy = true);
+      String message = 'Invitation request sent. Your landlord must approve it.';
+      try {
+        await widget.session.repo.acceptInvitation(entered);
+        code.clear();
+        await widget.account.load();
+      } catch (e) {
+        message = '$e';
+      }
+      if (!mounted) return;
+      setState(() => busy = false);
+      say(context, message);
+      return;
+    }
     setState(() { busy = true; units = []; selectedUnitId = null; });
     String message = '';
     try {
@@ -77,7 +93,7 @@ class _ConnectState extends State<ConnectScreen> {
           builder: (context, _) => RefreshIndicator(
             onRefresh: widget.account.load,
             child: ListView(physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.all(16), children: [
-              const Text('Enter or scan your landlord’s general code, then choose the vacant unit you occupy.'),
+              const Text('Enter a general landlord code to choose a vacant unit, or scan/paste a specific invitation from your landlord.'),
               const SizedBox(height: 12),
               Form(
                 key: form,
@@ -89,7 +105,7 @@ class _ConnectState extends State<ConnectScreen> {
                     labelText: 'Landlord code',
                     suffixIcon: IconButton(tooltip: 'Scan QR code', onPressed: scan, icon: const Icon(Icons.qr_code_scanner)),
                   ),
-                  validator: (v) => normalizeCode(v ?? '') == null ? 'The code has 8 letters and numbers' : null,
+                  validator: (v) { final value = (v ?? '').trim(); return normalizeCode(value) == null && value.length < 32 ? 'Enter an 8-character landlord code or paste a tenant invitation token' : null; },
                 ),
               ),
               const SizedBox(height: 12),
