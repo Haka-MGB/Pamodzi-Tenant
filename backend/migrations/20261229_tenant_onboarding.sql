@@ -77,7 +77,7 @@ BEGIN
     (v_tenant_id, p_owner_id, v_account.name,
      UPPER(LEFT(regexp_replace(v_account.name, '\s+', '', 'g'), 2)),
      v_unit.unit_name, v_unit.property_id, v_property.name, v_unit.rent_amount,
-     v_start, (v_start + INTERVAL '1 year')::DATE, 'Active',
+     v_start, (v_start + INTERVAL '1 year')::DATE, 'active',
      v_account.email, v_account.phone, '', '', NOW(), NOW());
 
   UPDATE public.units SET tenant_id=v_tenant_id, status='occupied', updated_at=NOW()
@@ -86,9 +86,12 @@ BEGIN
 
   UPDATE public.tenant_links SET tenant_id=v_tenant_id, status='approved', decided_at=NOW()
     WHERE id=p_link_id;
-  UPDATE public.properties SET occupied_units=(
-    SELECT COUNT(*) FROM public.units WHERE property_id=v_property.id AND owner_id=p_owner_id AND tenant_id IS NOT NULL
-  ), updated_at=NOW() WHERE id=v_property.id AND owner_id=p_owner_id;
+  UPDATE public.properties SET
+    occupied_units=(SELECT COUNT(*) FROM public.units WHERE property_id=v_property.id AND owner_id=p_owner_id AND tenant_id IS NOT NULL),
+    monthly_revenue=(SELECT COALESCE(SUM(t.rent), 0) FROM public.units u JOIN public.tenants t ON t.id=u.tenant_id
+      WHERE u.property_id=v_property.id AND u.owner_id=p_owner_id),
+    updated_at=NOW()
+    WHERE id=v_property.id AND owner_id=p_owner_id;
 
   RETURN QUERY SELECT v_tenant_id, v_property.id, v_unit.unit_name;
 END;
