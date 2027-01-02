@@ -48,7 +48,7 @@ class Dashboard extends StatelessWidget {
     void pay() {
       final sum = s!;
       // When pending submissions already cover the balance, avoid a duplicate.
-      if (sum.remaining > 0 && sum.availableToSubmit <= 0 && sum.pending > 0) {
+      if (sum.remaining <= 0 || (sum.remaining > 0 && sum.availableToSubmit <= 0 && sum.pending > 0)) {
         goTo(1);
         return;
       }
