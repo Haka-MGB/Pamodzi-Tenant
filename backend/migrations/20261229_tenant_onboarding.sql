@@ -27,6 +27,10 @@ CREATE TABLE IF NOT EXISTS public.tenant_invitations (
 );
 CREATE INDEX IF NOT EXISTS tenant_invitations_owner_tenant_idx
   ON public.tenant_invitations(owner_id, tenant_id);
+ALTER TABLE public.tenant_invitations
+  ADD COLUMN IF NOT EXISTS used_at TIMESTAMPTZ;
+CREATE UNIQUE INDEX IF NOT EXISTS tenant_links_invitation_unique
+  ON public.tenant_links(invitation_id) WHERE invitation_id IS NOT NULL;
 
 ALTER TABLE public.tenant_invitations ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.tenant_invitations FROM anon, authenticated;
