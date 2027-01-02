@@ -1,4 +1,10 @@
 -- Tenant onboarding: general landlord-code requests and existing-tenant invitations.
+-- A new tenant may not have supplied optional demographic details at approval.
+-- Keep the existing tenant form validation, but permit an unknown sex value in
+-- the database instead of making automatic approval fail on an empty value.
+ALTER TABLE public.tenants DROP CONSTRAINT IF EXISTS tenants_sex_check;
+ALTER TABLE public.tenants ADD CONSTRAINT tenants_sex_check
+  CHECK (sex IN ('male', 'female') OR sex = '');
 ALTER TABLE public.tenant_links
   ADD COLUMN IF NOT EXISTS request_type TEXT NOT NULL DEFAULT 'existing',
   ADD COLUMN IF NOT EXISTS requested_property_id TEXT,
