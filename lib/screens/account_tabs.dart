@@ -10,14 +10,36 @@ class AlertsTab extends StatelessWidget {
   final TenantRepository repo;
   final Loader<List<TenantNotification>> alerts;
 
-  Future<void> markRead(BuildContext context, TenantNotification item) async {
-    if (item.isRead) return;
-    try {
-      await repo.markNotificationRead(item.id);
-      await alerts.load();
-    } catch (e) {
-      if (context.mounted) say(context, '$e');
+  Future<void> openNotification(BuildContext context, TenantNotification item) async {
+    if (!item.isRead) {
+      try {
+        await repo.markNotificationRead(item.id);
+        await alerts.load();
+      } catch (e) {
+        if (context.mounted) say(context, '$e');
+      }
     }
+    if (!context.mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(item.title),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(item.message, style: Theme.of(dialogContext).textTheme.bodyLarge),
+              const SizedBox(height: 16),
+              Text('Received: ${item.createdAt}', style: Theme.of(dialogContext).textTheme.bodySmall),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Close')),
+        ],
+      ),
+    );
   }
 
   @override
@@ -46,8 +68,8 @@ class AlertsTab extends StatelessWidget {
           subtitle: '${item.message}\n${item.createdAt.split('T').first}',
           badge: item.isRead
               ? null
-              : const StatusBadge('New · tap to mark read', Tone.success),
-          onTap: () => markRead(context, item),
+              : const StatusBadge('New · tap to view', Tone.success),
+          onTap: () => openNotification(context, item),
         ),
     ]);
   }
