@@ -93,7 +93,15 @@ class TenantRepository {
     await api.patch('/notifications/$id', const {});
   }
 
-  Future<void> connect(String code) => api.post('/connect', {'code': code});
+  Future<List<Map<String, dynamic>>> availableUnits(String code) async {
+    final res = await api.get('/connect?code=${Uri.encodeQueryComponent(code)}');
+    return [for (final item in (res['units'] as List? ?? const [])) Map<String, dynamic>.from(item as Map)];
+  }
+
+  Future<void> connect(String code, String unitId) =>
+      api.post('/connect', {'code': code, 'unitId': unitId});
+
+  Future<void> acceptInvitation(String token) => api.post('/invitation', {'token': token});
 
   Future<Tenancy> loadTenancy(String linkId) async =>
       Tenancy.fromJson(await api.get('/links/$linkId'));

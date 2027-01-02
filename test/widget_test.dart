@@ -77,6 +77,34 @@ void main() {
     expect(store.value, 'tok');
   });
 
+  test('available unit lookup uses the entered landlord code', () async {
+    String? requestedPath;
+    final api = ApiService(
+      baseUrl: 'https://test',
+      client: MockClient((request) async {
+        requestedPath = request.url.path;
+        expect(request.url.queryParameters['code'], 'ABCD2345');
+        return http.Response(jsonEncode({'units': [{'id': 'unit-1'}]}), 200);
+      }),
+    );
+    final units = await TenantRepository(api, MemoryStore()).availableUnits('ABCD2345');
+    expect(requestedPath, '/api/tenant/connect');
+    expect(units.single['id'], 'unit-1');
+  });
+
+  test('connection request includes the selected unit', () async {
+    Map<String, dynamic>? sent;
+    final api = ApiService(
+      baseUrl: 'https://test',
+      client: MockClient((request) async {
+        sent = jsonDecode(request.body) as Map<String, dynamic>;
+        return http.Response('{}', 201);
+      }),
+    );
+    await TenantRepository(api, MemoryStore()).connect('ABCD2345', 'unit-1');
+    expect(sent, {'code': 'ABCD2345', 'unitId': 'unit-1'});
+  });
+
   test('failed login saves no token', () async {
     final store = MemoryStore();
     final s = SessionViewModel(
@@ -185,7 +213,7 @@ void main() {
       PamodziApp(repo: repo(200, body, MemoryStore()..value = 'token')),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Ask to connect'), findsOneWidget);
+    expect(find.text('Find available units'), findsOneWidget);
   });
 
   testWidgets('starts at sign in', (tester) async {
