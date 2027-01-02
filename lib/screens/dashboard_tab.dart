@@ -47,20 +47,23 @@ class Dashboard extends StatelessWidget {
         context, MaterialPageRoute<void>(builder: (_) => screen));
     void pay() {
       final sum = s!;
-      // When pending submissions already cover the balance, sending the user
-      // to the pay form invites a duplicate full-balance submission.
+      // When pending submissions already cover the balance, avoid a duplicate.
       if (sum.remaining > 0 && sum.availableToSubmit <= 0 && sum.pending > 0) {
         goTo(1);
-      } else {
-        open(PayScreen(
-          repo: repo,
-          linkId: linkId,
-          period: sum.period,
-          suggested:
-              sum.availableToSubmit > 0 ? sum.availableToSubmit : sum.remaining,
-          paymentDestinations: data.paymentDestinations,
-        ));
+        return;
       }
+      // If this period has an issued invoice, attach the payment to that invoice
+      // so the server reconciles it against the itemised balance.
+      final invoice = data.invoices.where((item) =>
+          item.period == sum.period && !item.isCancelled).firstOrNull;
+      open(PayScreen(
+        repo: repo,
+        linkId: linkId,
+        period: sum.period,
+        suggested: sum.availableToSubmit > 0 ? sum.availableToSubmit : sum.remaining,
+        invoiceId: invoice?.id,
+        paymentDestinations: data.paymentDestinations,
+      ));
     }
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
