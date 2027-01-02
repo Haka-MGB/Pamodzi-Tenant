@@ -37,7 +37,6 @@ class ApiService {
   void Function()? onUnauthorized;
 
   Future<Map<String, dynamic>> get(String path) => _send(path, null);
-  Future<Map<String, dynamic>> getApp(String path) => _sendApp(path);
   Future<Map<String, dynamic>> post(String path, Map<String, Object> body) =>
       _send(path, body, method: 'POST');
   Future<Map<String, dynamic>> patch(String path, Map<String, Object> body) =>
@@ -110,19 +109,6 @@ class ApiService {
       throw ApiException(body == null || path == '/login' || path == '/register'
           ? 'Cannot reach the server. Check your connection.'
           : 'No reply from the server. Refresh and check before sending again.');
-    }
-  }
-
-  Future<Map<String, dynamic>> _sendApp(String path) async {
-    _checkBaseUrl();
-    try {
-      final response = await _client.get(Uri.parse(path), headers: const {
-        'Accept': 'application/json'
-      }).timeout(const Duration(seconds: 20));
-      return _decode(response, path);
-    } catch (e) {
-      if (e is ApiException) rethrow;
-      throw ApiException('Cannot reach the server. Check your connection.');
     }
   }
 

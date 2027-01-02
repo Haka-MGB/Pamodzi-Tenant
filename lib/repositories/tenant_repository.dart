@@ -1,7 +1,5 @@
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart';
-
 import '../models/models.dart';
 import '../services/api_service.dart';
 import '../services/token_store.dart';
@@ -11,23 +9,7 @@ class TenantRepository {
   final ApiService api;
   final TokenStore store;
 
-  Future<bool> restore() async {
-    if (kIsWeb) {
-      try {
-        final res = await api.getApp('/api/clerk/session');
-        final token = res['token'];
-        if (token is String && token.isNotEmpty) {
-          await _saveToken(token);
-          return true;
-        }
-      } catch (_) {
-        api.token = null;
-      }
-      await store.clear();
-      return false;
-    }
-    return (api.token = await store.read()) != null;
-  }
+  Future<bool> restore() async => (api.token = await store.read()) != null;
 
   Future<bool> login(String email, String password) =>
       _signIn('/login', {'email': email, 'password': password});
